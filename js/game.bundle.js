@@ -107,7 +107,8 @@ s.forEach(([x,z],i)=>{if(wet[cell(x,z)])return;let p=0,q=0;for(let d=1;d<=L;d++)
 const h=p&&q?mix(y[i-p]+1,y[i+q]+1,p/(p+q)):mix(y[p?i-p:i+q]+1,at(x,z),sm(((p||q)-1)/L));todo.push([x,z,h-.1])});
 for(const[x,z,h]of todo)stamp(x,z,w/2+14,(k,d)=>{if(wet[k]&&d>7)return;H[k]=mix(H[k],h,sm(1-(d-w/2-2)/12));if(d<w/2+2){RD[k]=1;paint(k,road,1)}})}}
 // ===== CENA =====
-const ren=new THREE.WebGLRenderer({antialias:true});document.body.prepend(ren.domElement);
+const isMob=typeof navigator!=='undefined'&&((typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches)||/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent||''));
+const ren=new THREE.WebGLRenderer({antialias:!isMob,powerPreference:isMob?'low-power':'default'});document.body.prepend(ren.domElement);
 const hemi=new THREE.HemisphereLight(0xdcecff,0x4a4232,.75),scene=new THREE.Scene();scene.background=new THREE.Color(0x8fb4c9);
 const cam=new THREE.PerspectiveCamera(55,1,1,14000),fog=new THREE.Fog(0x8fb4c9,200,900);
 scene.add(hemi);const sun=new THREE.DirectionalLight(0xffe2b5,.8);sun.position.set(-1,1.3,.5);scene.add(sun);
@@ -596,13 +597,13 @@ for(const[x,y,z]of posts)LAMPS.push([x,y+4.3,z]);
 scene.add(glows=new THREE.Points(g,new THREE.PointsMaterial({map:new THREE.CanvasTexture(c),color:0xffb14a,size:3,transparent:true,opacity:.7,blending:THREE.AdditiveBlending,depthWrite:false})))}
 const pool=[0,1,2,3,4,5].map(()=>{const l=new THREE.PointLight(0xffb560,0,26);scene.add(l);return l});
 ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;sun.castShadow=true;scene.add(sun.target);
-{const s=sun.shadow;s.mapSize.set(2048,2048);Object.assign(s.camera,{left:-90,right:90,top:90,bottom:-90,near:1,far:600});s.camera.updateProjectionMatrix();s.bias=-.0004;s.normalBias=.6}
+{const s=sun.shadow,ms=isMob?1024:2048;s.mapSize.set(ms,ms);Object.assign(s.camera,{left:-90,right:90,top:90,bottom:-90,near:1,far:600});s.camera.updateProjectionMatrix();s.bias=-.0004;s.normalBias=.6}
 const clip=new THREE.Plane(new THREE.Vector3(0,1,0),1e5);ren.clippingPlanes=[clip];
 const rtA=new THREE.WebGLRenderTarget(2,2),rtB=new THREE.WebGLRenderTarget(2,2),rcam=cam.clone(),size2=new THREE.Vector2();wu.tRef.value=rtA.texture;wu.tRfr.value=rtB.texture;
 const pts2=[[0,0,at(0,0)+3.5],...LAKES.map(([x,z,r,l])=>[x,z,l-.5])];for(const[w,p]of RIVERS)for(const[x,z,l]of samples(p,20))pts2.push([x,z,l-.5]);
 let tick=0,waters=[];
 function present(t){const c=walk?hero:focus;
-if(tick++%60==0){waters=[];scene.traverse(m=>{if(!m.isMesh)return;if(m.material===wmat)waters.push(m);else if(m.material.isMeshLambertMaterial&&!m.userData.grass){m.receiveShadow=true;m.castShadow=!m.material.transparent}});
+if(tick++%(isMob?180:60)==0){waters=[];scene.traverse(m=>{if(!m.isMesh)return;if(m.material===wmat)waters.push(m);else if(m.material.isMeshLambertMaterial&&!m.userData.grass){m.receiveShadow=true;m.castShadow=!m.material.transparent}});
 const near6=LAMPS.slice().sort((a,b)=>Math.hypot(a[0]-c.x,a[2]-c.z)-Math.hypot(b[0]-c.x,b[2]-c.z));pool.forEach((l,i)=>{l.position.set(...near6[i]);l.intensity=.3+1.3*night})}
 if(sun.castShadow!=(q>0))sun.castShadow=q>0;
 const sx=Math.round(focus.x),sz=Math.round(focus.z);sun.position.set(sx,focus.y,sz).addScaledVector(SUN.value,260);sun.target.position.set(sx,focus.y,sz);
@@ -1498,7 +1499,7 @@ float fr=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);vec3 q=vP*4./max(1
 float veio=sin(q.x*3.+sin(q.y*2.))*sin(q.y*4.+q.z*3.);
 gl_FragColor.rgb=gl_FragColor.rgb*(.82+.18*veio)+(diffuse*.6+.25)*fr+pow(max(veio,0.),14.)*.35;gl_FragColor.a=mix(gl_FragColor.a,1.,fr);`)};
 const novos=new Map();let prox=0;
-return t=>{if(t<prox)return;prox=t+3000;scene.traverse(o=>{const m=o.material;if(!o.isMesh||!m||m.isShaderMaterial||!m.color)return;
+return t=>{if(t<prox)return;prox=t+(isMob?15000:6000);scene.traverse(o=>{const m=o.material;if(!o.isMesh||!m||m.isShaderMaterial||!m.color)return;
 if(m.isMeshLambertMaterial&&m.color.getHex()==0x2f87ad){o.material=agua;return}
 const gema=o.geometry.type=='OctahedronGeometry',vidro=m.isMeshPhongMaterial&&m.flatShading&&m.transparent;
 if(!(gema||vidro)||m.userData.cr)return;
@@ -1506,7 +1507,7 @@ let n=vidro?m:novos.get(m);
 if(!n){n=new THREE.MeshPhongMaterial({color:m.color,emissive:m.emissive&&m.emissive.getHex()?m.emissive:m.color.clone().multiplyScalar(.25),specular:0xffffff,shininess:140,flatShading:true});novos.set(m,n)}
 if(!n.userData.cr){n.userData.cr=1;n.onBeforeCompile=cristal;n.needsUpdate=true}o.material=n})}});
 // ===== OTIMIZAÇÃO: alcance dos efeitos, resolução dinâmica e qualidade inicial =====
-if(typeof navigator!=='undefined'&&navigator.deviceMemory<=4){q=0;$('q').value='0'}
-const otim=mod('otimização',()=>{let n=0,t0=0;return t=>{globalThis.alcance=walk?[500,900,1600][q]:2500;n++;
-if(t-t0>2000){const fps=n*1000/(t-t0);if(t0){if(fps<26&&escala>.65){escala-=.1;size()}else if(fps>52&&escala<1){escala=Math.min(1,escala+.1);size()}}t0=t;n=0}}});
+if(typeof navigator!=='undefined'&&(isMob||navigator.deviceMemory<=4||navigator.hardwareConcurrency<=2)){q=0;$('q').value='0'}
+const otim=mod('otimização',()=>{let n=0,t0=0;const minEsc=isMob?.6:.65;return t=>{globalThis.alcance=walk?[500,900,1600][q]:2500;n++;
+if(t-t0>2000){const fps=n*1000/(t-t0);if(t0){if(fps<26&&escala>minEsc){escala=Math.max(minEsc,escala-.1);size()}else if(fps>52&&escala<1){escala=Math.min(1,escala+.1);size()}}t0=t;n=0}}});
 size();full();requestAnimationFrame(frame);

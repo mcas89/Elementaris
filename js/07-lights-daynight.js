@@ -12,13 +12,13 @@ for(const[x,y,z]of posts)LAMPS.push([x,y+4.3,z]);
 scene.add(glows=new THREE.Points(g,new THREE.PointsMaterial({map:new THREE.CanvasTexture(c),color:0xffb14a,size:3,transparent:true,opacity:.7,blending:THREE.AdditiveBlending,depthWrite:false})))}
 const pool=[0,1,2,3,4,5].map(()=>{const l=new THREE.PointLight(0xffb560,0,26);scene.add(l);return l});
 ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;sun.castShadow=true;scene.add(sun.target);
-{const s=sun.shadow;s.mapSize.set(2048,2048);Object.assign(s.camera,{left:-90,right:90,top:90,bottom:-90,near:1,far:600});s.camera.updateProjectionMatrix();s.bias=-.0004;s.normalBias=.6}
+{const s=sun.shadow,ms=isMob?1024:2048;s.mapSize.set(ms,ms);Object.assign(s.camera,{left:-90,right:90,top:90,bottom:-90,near:1,far:600});s.camera.updateProjectionMatrix();s.bias=-.0004;s.normalBias=.6}
 const clip=new THREE.Plane(new THREE.Vector3(0,1,0),1e5);ren.clippingPlanes=[clip];
 const rtA=new THREE.WebGLRenderTarget(2,2),rtB=new THREE.WebGLRenderTarget(2,2),rcam=cam.clone(),size2=new THREE.Vector2();wu.tRef.value=rtA.texture;wu.tRfr.value=rtB.texture;
 const pts2=[[0,0,at(0,0)+3.5],...LAKES.map(([x,z,r,l])=>[x,z,l-.5])];for(const[w,p]of RIVERS)for(const[x,z,l]of samples(p,20))pts2.push([x,z,l-.5]);
 let tick=0,waters=[];
 function present(t){const c=walk?hero:focus;
-if(tick++%60==0){waters=[];scene.traverse(m=>{if(!m.isMesh)return;if(m.material===wmat)waters.push(m);else if(m.material.isMeshLambertMaterial&&!m.userData.grass){m.receiveShadow=true;m.castShadow=!m.material.transparent}});
+if(tick++%(isMob?180:60)==0){waters=[];scene.traverse(m=>{if(!m.isMesh)return;if(m.material===wmat)waters.push(m);else if(m.material.isMeshLambertMaterial&&!m.userData.grass){m.receiveShadow=true;m.castShadow=!m.material.transparent}});
 const near6=LAMPS.slice().sort((a,b)=>Math.hypot(a[0]-c.x,a[2]-c.z)-Math.hypot(b[0]-c.x,b[2]-c.z));pool.forEach((l,i)=>{l.position.set(...near6[i]);l.intensity=.3+1.3*night})}
 if(sun.castShadow!=(q>0))sun.castShadow=q>0;
 const sx=Math.round(focus.x),sz=Math.round(focus.z);sun.position.set(sx,focus.y,sz).addScaledVector(SUN.value,260);sun.target.position.set(sx,focus.y,sz);
