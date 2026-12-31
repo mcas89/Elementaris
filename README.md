@@ -1,70 +1,75 @@
-# ELEMENTARIS — React + Vite + Three.js modular
+# ELEMENTARIS — estrutura modular
 
-O protótipo original foi migrado para React + Vite + Three.js em módulos ES, **sem iframe**, para permitir editar cada região, personagem e interface ponto a ponto.
+Blockout 3D separado em arquivos para facilitar edição.
 
-O HTML original permanece salvo apenas como backup em `public/legacy/elementaris.html`.
+## Como abrir
 
-## Executar localmente
-
-Requer Node.js 20.19+ ou 22.12+.
+É preciso servir por HTTP (o `fetch` do JSON não funciona em `file://`):
 
 ```bash
-npm install
-npm run dev
+cd elementaris
+python3 -m http.server 8080
 ```
 
-Para gerar a versão de produção:
+Abra **http://localhost:8080**
+
+## Fluxo de edição
+
+1. Edite o módulo em `js/0x-....js` (ou CSS / heroData)
+2. Rode o build para regenerar o bundle:
 
 ```bash
-npm run build
-npm run preview
+python3 build.py
 ```
 
-## Estrutura modular
+3. Recarregue o browser
 
-```text
-src/
-  config/
-    assets.js            # caminhos centralizados do personagem e texturas
-    regions.js           # Praça do Poder, 4 aldeias, estradas, rios, lagos, cavernas
-    graphics.js          # qualidade, horário e velocidades do jogador
-  state/
-    gameStore.js         # ponte reativa leve entre Three.js (60 fps) e React
-  engine/
-    createEngine.js      # renderer, cena, câmera, loop, resize e dispose
-    math.js              # ruído procedural, interpolação e referenciais locais
-    materials.js         # shaders procedurais, cache de materiais e instanciamento
-    terrain.js           # heightfield 401×401, erosão, estradas, rios e chunks LOD
-    trees.js             # árvores procedurais (6 espécies, 2 LODs) com vento
-    water.js             # shader de água planar/refração, rios, lagos e pontes
-    sky.js               # céu procedural, nuvens, ciclo dia/noite, aurora e lua
-    buildings.js         # casas (120 variações), portas, baús, cavernas e cachoeira secreta
-    plaza.js             # Praça do Poder, obelisco, 4 cristais e 8 lojas
-    villages/
-      base.js            # base das aldeias, feira, moinhos e marcos distantes
-      mares.js           # Vila das Marés (canais, aqueduto, templo no lago, Pedra da Água)
-      chamas.js          # Vila das Chamas (cratera, lava, Pedra do Fogo, 3 templos)
-      tempestade.js      # Vila da Tempestade (raios, veios, tecnologia ancestral)
-      ventos.js          # Vila dos Ventos (ilha flutuante, mini tornados, elevadores)
-    atmosphere.js        # redemoinhos, vórtices mágicos, poeira, nuvens sprite
-    lighting.js          # postes, lâmpadas, sombras e passes de água
-    physics.js           # natação, respingos, objetos soltos e raycast
-    player/
-      characterModel.js    # FBX + texturas PBR + AnimationMixer (reutilizável para multiplayer)
-      playerController.js  # movimento, colisões, câmera e controles
-  components/
-    GameViewport.jsx     # monta o canvas Three.js diretamente no React
-    HUD.jsx              # camada principal de interface sobre o jogo
-    TopInfoBar.jsx       # ajuda, região atual e cristais coletados
-    ControlBar.jsx       # ações, horário, modo explorar/aéreo e qualidade
-    VillageLabels.jsx    # nomes projetados das regiões na vista aérea
-    ToastBanner.jsx      # mensagens de baús, lojas e eventos
-    ElevatorNotice.jsx   # contagem dos elevadores das ilhas flutuantes
-    ErrorOverlay.jsx     # exibição de erros em runtime
+O `index.html` carrega **`js/game.bundle.js`**, que é a concatenação dos módulos num **único escopo** (necessário porque o jogo usa muitas variáveis compartilhadas com `let`/`const`).
+
+## Estrutura
+
+```
+elementaris/
+├── index.html
+├── build.py                 # regenera js/game.bundle.js
+├── css/style.css
+├── data/heroData.json       # esqueleto + animações + textura
+└── js/
+    ├── 00-errors.js
+    ├── 01-config.js         # regiões, estradas, rios, lagos
+    ├── 02-terrain.js        # heightmap, at(x,z)
+    ├── 03-scene-chunks.js   # Three.js scene, LOD
+    ├── 04-builders.js       # casas, itens, interação
+    ├── 05-caves.js
+    ├── 06-plaza-villages.js
+    ├── 07-lights-daynight.js
+    ├── 08-wind.js
+    ├── 09-fire-village.js
+    ├── 10-temples.js
+    ├── 11-water-village.js
+    ├── 12-physics-water.js
+    ├── 13-hero-controls.js  # pulo, mergulho, corrida, input
+    ├── 14-fantasy.js
+    ├── 15-storm-village.js
+    ├── 16-air-village.js
+    ├── 17-elevators-clouds.js
+    ├── 18-main.js           # otimização + loop
+    └── game.bundle.js       # gerado pelo build.py
 ```
 
-## Preparado para multiplayer futuro
+## Onde editar
 
-- `createCharacterModel()` pode ser instanciado várias vezes para representar outros jogadores.
-- `playerController.js` separa estado físico/transformação local (`hero`, `yaw`, `pitch`, `swim`) do renderizador.
-- `gameStore.js` mantém a UI React desacoplada do loop 3D.
+| Objetivo | Arquivo |
+|----------|---------|
+| Posição das aldeias / estradas | `js/01-config.js` |
+| Formato do terreno | `js/02-terrain.js` |
+| Pulo, mergulho, corrida, teclado | `js/13-hero-controls.js` |
+| Colisão / natação | `js/12-physics-water.js`, `js/13-hero-controls.js` |
+| Performance / alcance | `js/18-main.js` |
+| Vila das Chamas | `js/09-fire-village.js` |
+| Tempestade | `js/15-storm-village.js` |
+| Ilhas / elevadores | `js/16-air-village.js`, `js/17-elevators-clouds.js` |
+| UI | `css/style.css` |
+| Modelo do herói | `data/heroData.json` |
+
+**Não edite `game.bundle.js` direto** — ele é sobrescrito pelo `build.py`.

@@ -1,0 +1,3 @@
+(function(){function show(t){var e=document.getElementById('err');if(!e){e=document.createElement('pre');e.id='err';e.onclick=function(){e.remove()};e.style.cssText='position:fixed;left:8px;right:8px;top:60px;max-height:50%;overflow:auto;z-index:99;background:#300;color:#fff;padding:8px;white-space:pre-wrap;font:12px monospace';document.body.appendChild(e)}if(e.textContent.length<1500)e.textContent+=t+'\n'}
+addEventListener('error',function(v){show(v.message?'Erro: '+v.message+' (linha '+v.lineno+')':'Não carregou a biblioteca 3D. Confira a internet.')},true);
+var ce=console.error;console.error=function(){show([].join.call(arguments,' ').slice(0,600));ce.apply(console,arguments)}})();

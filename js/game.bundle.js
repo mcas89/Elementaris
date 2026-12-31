@@ -1,6 +1,9 @@
-// Gerado por tools/import-world.mjs a partir de elementaris.html.
-// A física (move, pisos, paredes, água e objetos) e o mapa permanecem os do arquivo original.
-export function startElementarisWorld(THREE, mount, boot = {}) {
+"use strict";
+
+// ========== 01-config.js ==========
+// ===== Configuração: regiões, estradas, rios, lagos =====
+// Arquivo: js/01-config.js
+
 // ===== CONFIG: regiões (x, z, altura da área urbana, cor do solo) =====
 const R=[
 {n:'Praça do Poder',x:0,z:0,h:8,s:250,c:0x8f8a6a,road:0xcbbd94},
@@ -20,6 +23,11 @@ const RIVERS=[ // [largura, pontos x,z,nível da água]
 [12,[[-560,-380,4],[-600,-290,4]]],[12,[[-610,-540,5],[-430,-620,5],[-330,-330,3]]]];
 const LAKES=[[-640,-260,75,4],[220,200,55,5],[-200,720,70,8]];
 const V=(x,z,y)=>new THREE.Vector3(x,y,z);
+
+// ========== 02-terrain.js ==========
+// ===== Terreno: heightmap 401x401, noise, at() =====
+// Arquivo: js/02-terrain.js
+
 // ===== TERRENO: grade de alturas 401x401 (5 m) =====
 const N=401,H=new Float32Array(N*N),C=new Float32Array(N*N*3),E=new Float32Array(N*N);
 const hash=(x,z)=>{const s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s)};
@@ -81,6 +89,11 @@ for(let k=0;k<6;k++)for(const side of(k%2?[1,-1]:[0])){const p=[];for(let q=side
 for(const[k,[c,q]]of cut)H[k]=q<86?Math.min(H[k],mix(H[k],196,c)):H[k]-3.2*c}
 for(const{p,side}of FLOWS)if(side>=0){const[x,z]=p[p.length-1],lv=H[Math.round((z+1000)/5)*N+Math.round((x+1000)/5)];stamp(x,z,19,(k,d)=>{H[k]=mix(H[k],lv-4,sm((18-d)/5))})}
 for(const t of TEMPLES){t.y=H[Math.round((t.z+1000)/5)*N+Math.round((t.x+1000)/5)];stamp(t.x,t.z,t.r+14,(k,d)=>{H[k]=mix(H[k],t.y,sm((t.r+12-d)/12))})}
+
+// ========== 03-scene-chunks.js ==========
+// ===== Cena Three.js, céu, chunks LOD =====
+// Arquivo: js/03-scene-chunks.js
+
 // ===== REFERENCIAIS E CAVERNAS (escavação) =====
 function Fr(x,z,a,y){return{x,z,a,y,c:Math.cos(a),s:Math.sin(a),walls:[],floors:[]}}
 const loc=(F,x,z)=>[(x-F.x)*F.c-(z-F.z)*F.s,(x-F.x)*F.s+(z-F.z)*F.c],toW=(F,x,z)=>[F.x+x*F.c+z*F.s,F.z-x*F.s+z*F.c];
@@ -94,7 +107,7 @@ s.forEach(([x,z],i)=>{if(wet[cell(x,z)])return;let p=0,q=0;for(let d=1;d<=L;d++)
 const h=p&&q?mix(y[i-p]+1,y[i+q]+1,p/(p+q)):mix(y[p?i-p:i+q]+1,at(x,z),sm(((p||q)-1)/L));todo.push([x,z,h-.1])});
 for(const[x,z,h]of todo)stamp(x,z,w/2+14,(k,d)=>{if(wet[k]&&d>7)return;H[k]=mix(H[k],h,sm(1-(d-w/2-2)/12));if(d<w/2+2){RD[k]=1;paint(k,road,1)}})}}
 // ===== CENA =====
-const ren=new THREE.WebGLRenderer({antialias:true});mount.appendChild(ren.domElement);
+const ren=new THREE.WebGLRenderer({antialias:true});document.body.prepend(ren.domElement);
 const hemi=new THREE.HemisphereLight(0xdcecff,0x4a4232,.75),scene=new THREE.Scene();scene.background=new THREE.Color(0x8fb4c9);
 const cam=new THREE.PerspectiveCamera(55,1,1,14000),fog=new THREE.Fog(0x8fb4c9,200,900);
 scene.add(hemi);const sun=new THREE.DirectionalLight(0xffe2b5,.8);sun.position.set(-1,1.3,.5);scene.add(sun);
@@ -215,6 +228,11 @@ for(const[x,z,r,l]of LAKES)add(new THREE.CircleGeometry(r+3,32).rotateX(-Math.PI
 const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(ix);g.computeVertexNormals();add(g,0xff5a10,0,0,0,{emissive:0xc03a00,side:THREE.DoubleSide})}
 // Pontes onde estrada cruza água
 for(const{w,s,y}of profiles)s.forEach(([x,z],i)=>{const k=Math.round((z+1000)/5)*N+Math.round((x+1000)/5);if(wet[k]){const n=s[i+1]||s[i-1],m=add(new THREE.BoxGeometry(w,2,7),0x9a978e,x,y[i],z);m.rotation.y=Math.atan2(n[0]-x,n[1]-z);decks.push([x,z,w/2+3,y[i]+1])}});
+
+// ========== 04-builders.js ==========
+// ===== Peças, casas, itens, interação =====
+// Arquivo: js/04-builders.js
+
 // ===== MARCOS E VOLUMES PROVISÓRIOS =====
 const solid=[];
 const box=(w,h,dp)=>new THREE.BoxGeometry(w,h,dp),cyl=(a,b,h,n=8)=>new THREE.CylinderGeometry(a,b,h,n),cone=(r,h,n=4)=>new THREE.ConeGeometry(r,h,n),gem=r=>new THREE.OctahedronGeometry(r);
@@ -283,6 +301,11 @@ R.forEach((r,n)=>{if(!n)return;const ok=[],moved=[];for(let i=0;i<26;i++){const 
 if(roadW[idx(x,z)]>.5)continue;(dry(x,z,w*.7+5)&&!corr(x,z,w)?ok:moved).push([x,z,w,h,i])}
 for(const[,,w,h,i]of moved)for(let t=1;t<700;t++){const x=r.x+Math.cos(t*.7)*(30+t*.3),z=r.z+Math.sin(t*.7)*(30+t*.3);if(roadW[idx(x,z)]<=.3&&dry(x,z,w*.7+5)&&!corr(x,z,w)&&TEMPLES.every(t=>Math.hypot(t.x-x,t.z-z)>t.r+w*.6)&&!nearW(x,z,w*.6+3)&&ok.every(p=>Math.hypot(p[0]-x,p[1]-z)>(p[2]+w)*.75+2)){ok.push([x,z,w,h,i]);break}}
 for(const[x,z,w,h,i]of ok)if(!nearW(x,z,w*.6+3)&&TEMPLES.every(t=>Math.hypot(t.x-x,t.z-z)>t.r+w*.6))house(x,z,w,h,Math.atan2(r.x-x,r.z-z),PAL[n][(i*7+n)%4],ROOF[n][i%3],i)});
+
+// ========== 05-caves.js ==========
+// ===== Cavernas =====
+// Arquivo: js/05-caves.js
+
 // ===== MÓDULO: cavernas (C baú, * cristal, L alavanca, D porta secreta, ~ lago) =====
 const MAP=['#########','#C.*#*L.#','#...#...#','##D##.###','#*......#','#.##.##~#','#..#..~~#','####.####'];
 CAVES.forEach((F,n)=>{const g=group(F),T=F.T;let secret;F.cave=true;F.in=(x,z)=>Math.abs(x)<31.5&&z<-1&&z>-56;F.floors.push((x,z)=>Math.abs(x)<31.5&&z<=0&&z>-56?0:null);
@@ -358,8 +381,8 @@ let night=0,glows;const lamp=new THREE.PointLight(0xffd9a0,0,32);scene.add(lamp)
 let ac,vol,inside=null,near=null;
 function sound(){if(ac)return;const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();const b=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;const s=ac.createBufferSource(),f=ac.createBiquadFilter();vol=ac.createGain();vol.gain.value=0;f.frequency.value=900;s.buffer=b;s.loop=true;s.connect(f);f.connect(vol);vol.connect(ac.destination);s.start()}
 // Movimento com colisões e pisos
-function move(f,s,dt){if(Math.hypot(f,s)>0.02){const c0=Math.cos(yaw),n0=Math.sin(yaw),vx=-n0*f+c0*s,vz=-c0*f-n0*s;if(vx||vz)facing=Math.atan2(vx,vz)}const close=frames.filter(F=>Math.hypot(F.x-hero.x,F.z-hero.z)<80),v=(inside?7:close.some(F=>!F.cave&&Math.hypot(F.x-hero.x,F.z-hero.z)<20)?10:keys.ShiftLeft?60:25)*dt,c=Math.cos(yaw),n=Math.sin(yaw),dx=(-n*f+c*s)*v*(swim?.5:1),dz=(-c*f-n*s)*v*(swim?.5:1),steps=Math.ceil(Math.hypot(dx,dz)/.4)||1;
-for(let k=0;k<steps;k++){let x=clamp(hero.x+dx/steps,-998,998),z=clamp(hero.z+dz/steps,-998,998);
+function move(f,s,dt){const close=frames.filter(F=>Math.hypot(F.x-hero.x,F.z-hero.z)<80),v=(keys.ShiftLeft||keys.ShiftRight||correr?(inside?6:12):4)*dt,c=Math.cos(yaw),n=Math.sin(yaw),dx=(-n*f+c*s)*v*(swim?.5:1),dz=(-c*f-n*s)*v*(swim?.5:1),steps=Math.ceil(Math.hypot(dx,dz)/.4)||1;
+let ground=null;for(let k=0;k<steps;k++){let x=clamp(hero.x+dx/steps,-998,998),z=clamp(hero.z+dz/steps,-998,998);
 for(const[a,b,r]of solid){const e=Math.hypot(x-a,z-b);if(e<r&&e>0){x=a+(x-a)/e*r;z=b+(z-b)/e*r}}
 for(const F of close)for(const w of F.walls){if(!w.on||hero.y+1.7<w.y0||hero.y+.6>w.y1)continue;let[a,b]=loc(F,x,z);const px=w.hw+.5-Math.abs(a-w.x),pz=w.hd+.5-Math.abs(b-w.z);if(px>0&&pz>0){if(px<pz)a+=a<w.x?-px:px;else b+=b<w.z?-pz:pz;[x,z]=toW(F,a,b)}}
 let y=at(x,z);for(const F of close){const p=loc(F,x,z);for(const fn of F.floors){const h=fn(...p);if(h!==null&&F.y+h<=hero.y+1.6&&F.y+h>y)y=F.y+h}}
@@ -367,7 +390,11 @@ for(const[a,b,r,h]of decks)if(Math.hypot(x-a,z-b)<r&&h>y)y=h;
 let stop=false;for(const F of CAVES){const p=loc(F,x,z);if(Math.abs(p[0])<31.5&&p[1]<=0&&p[1]>-56&&hero.y<F.y+3)continue;const h=F.mound(...p);if(h===null)continue;if(h<=hero.y+1.6)y=Math.max(y,h);else{const o=F.mound(...loc(F,hero.x,hero.z));if(o===null||o<=hero.y+1.6)stop=true}}
 {const p=loc(W,x,z);if(Math.abs(p[0])<9&&p[1]<5&&p[1]>-6&&Math.abs(p[0])>2.6){const q=toW(W,p[0]*.85,p[1]);x=q[0];z=q[1]}}
 if(hero.y-at(hero.x,hero.z)>8&&hero.y-y>1.2)stop=true;
-if(!stop)hero.set(x,y,z)}}
+if(!stop){hero.x=x;hero.z=z;ground=y}}
+if(ground===null)ground=hero.y;
+if(swim){noAr=false;vy=0;const h=waterAt(hero.x,hero.z);hero.y=h?Math.max(ground,h[2]-1.2):ground}
+else if(!noAr&&ground>=hero.y-.8){hero.y=ground;vy=0}
+else{noAr=true;vy-=22*dt;hero.y+=vy*dt;if(hero.y<=ground){if(vy<-7)landT=.45;hero.y=ground;vy=0;noAr=false}}}
 function world(t){inside=null;sky.position.copy(cam.position);uT.value=t/1000;uSt.value=[8,14,24][q];storm.visible=false;for(const F of frames){const e=Math.hypot(F.x-hero.x,F.z-hero.z),on=walk&&e<70;if(on&&F.build&&!F.int)F.build();if(F.int)F.int.visible=on;if(F.deco){const dn=walk&&e<130;if(dn&&!F.det){F.det=group(F);F.deco(F.det)}if(F.det)F.det.visible=dn}if(walk&&e<70&&F.in(...loc(F,hero.x,hero.z))&&(!F.cave||hero.y<F.y+3))inside=F}
 for(const{hinge,door}of doors)hinge.rotation.y+=((door.on?0:1.7)-hinge.rotation.y)*.15;
 drops.forEach((m,i)=>m.position.y=35-((t/60+i*7.3)%36));
@@ -376,6 +403,11 @@ if(vol)vol.gain.value=walk?.3*clamp(1-Math.hypot(hero.x-W.x,hero.z-W.z)/70,0,1):
 near=null;let best=9;if(walk)for(const o of items){const e=Math.hypot(o.x-hero.x,o.z-hero.z);if(e<o.r&&e<best&&Math.abs(o.y-hero.y)<3&&o.label()){near=o;best=e}}
 const b=document.getElementById('act');b.hidden=!near;if(near)b.textContent=near.label()}
 function use(){if(near)near.act()}
+
+// ========== 06-plaza-villages.js ==========
+// ===== Praça do Poder e aldeias base =====
+// Arquivo: js/06-plaza-villages.js
+
 // ===== PRAÇA DO PODER =====
 const PY=9,ELS=[['agua',0x3fb4ff,-1,-1,0,-1],['ar',0xbff5d8,1,-1,1,0],['fogo',0xff8a2a,1,1,0,1],['raio',0xb47cff,-1,1,-1,0]];
 {const cv=document.createElement('canvas');cv.width=cv.height=2048;const c=cv.getContext('2d'),k=2048/240,hex=n=>'#'+n.toString(16).padStart(6,'0');c.translate(1024,1024);c.scale(k,k);
@@ -550,6 +582,10 @@ for(let i=0;i<30;i++){const x=-760+hash(i,9)*200,z=560+hash(9,i)*220;put(gem(2+h
 for(const[x,z]of[[-790,-640],[640,650],[-710,650],[780,-560]]){const F=CAVES.find(c=>c.x==x&&c.z==z)||CAVES[2+(x>0?0:1)];add(new THREE.TorusGeometry(5,1.6,6,10,Math.PI),0x6a645a,F.x,F.y,F.z).rotation.y=F.a}
 for(const[x,z]of[[30,-430],[600,0],[-20,500],[-620,0]]){for(let i=0;i<7;i++){const a=i*.9;put(cyl(2,2.4,4+hash(i,x)*12),0xbab5a2,x+Math.cos(a)*22,z+Math.sin(a)*22,4)}put(box(5,3,3),0xe0b13c,x,z,1.5)}
 
+// ========== 07-lights-daynight.js ==========
+// ===== Luzes, sombras e ciclo dia/noite =====
+// Arquivo: js/07-lights-daynight.js
+
 // ===== LUZES PRÁTICAS, SOMBRAS E PASSES DE ÁGUA =====
 const posts=[];for(const{w,s,y}of profiles.slice(0,4))for(let i=8;i<s.length-4;i+=10){const n=s[i+1],dx=n[0]-s[i][0],dz=n[1]-s[i][1],l=Math.hypot(dx,dz)||1,x=s[i][0]-dz/l*(w/2+2),z=s[i][1]+dx/l*(w/2+2);if(!wet[Math.round((z+1000)/5)*N+Math.round((x+1000)/5)])posts.push([x,at(x,z),z])}
 for(let i=0;i<12;i++){const x=Math.cos(i*.524)*45,z=Math.sin(i*.524)*45;posts.push([x,at(x,z)+.5,z])}
@@ -583,13 +619,18 @@ ren.shadowMap.autoUpdate=q==2;if(q==1&&tick%2==0)ren.shadowMap.needsUpdate=true;
 ren.render(scene,cam)}
 // ===== DIA E NOITE =====
 const col3=(n,d,k,day,dk,out)=>out.set(n).lerp(new THREE.Color(d),day).lerp(new THREE.Color(k),dk);
-function daylight(t){const v='11',h=v=='auto'?(10+t/15000)%24:+v,a=(h-6)/12*Math.PI,e=Math.sin(a),day=sm((e+.12)/.4),dk=clamp(1-Math.abs(e)/.4,0,1),sg=e<-.05?-1:1;
+function daylight(t){const v=$('h').value,h=v=='auto'?(10+t/15000)%24:+v,a=(h-6)/12*Math.PI,e=Math.sin(a),day=sm((e+.12)/.4),dk=clamp(1-Math.abs(e)/.4,0,1),sg=e<-.05?-1:1;
 night=1-day;SUN.value.set(-Math.cos(a)*sg,Math.max(.18,e*sg),.45).normalize();
 col3(0x17213d,0xaecbe0,0xf0a06a,day,dk*.8,HZ.value);col3(0x050a1c,0x2e66b0,0x4a4a8a,day,dk*.6,ZE.value);col3(0x343f62,0xffffff,0xffb185,day,dk*.8,CL.value);
 fog.color.copy(HZ.value);scene.background.copy(HZ.value);
 col3(0x7f9be0,0xffedcc,0xff9a50,day,dk,sun.color);sun.intensity=mix(.28,.95,day);
 col3(0x536aa8,0xcfe4ff,0xd9a8c0,day,dk*.6,hemi.color);hemi.intensity=mix(.48,.7,day);
 if(glows)glows.material.opacity=.15+.75*night}
+
+// ========== 08-wind.js ==========
+// ===== Vento, redemoinhos e vórtices =====
+// Arquivo: js/08-wind.js
+
 // ===== VENTO, REDEMOINHOS E VÓRTICES =====
 function cloud(n,color,size,glow){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));const m=new THREE.Points(g,new THREE.PointsMaterial({map:new THREE.CanvasTexture(dot),color,size,transparent:true,opacity:.75,depthWrite:false,blending:glow?THREE.AdditiveBlending:THREE.NormalBlending}));m.frustumCulled=false;scene.add(m);return m}
 function funnel(){return new THREE.Object3D()}
@@ -636,7 +677,7 @@ return[o.x+Math.cos(g)*r+Math.sin(o.age*1.1+h*3.4+o.i)*h*h*1.4,y0+.3+h*H,o.z+Mat
 for(let j=0;j<RS-1;j++){o.R3.setXYZ(v++,...pt(j));o.R3.setXYZ(v++,...pt(j+1))}}
 o.R3.needsUpdate=true;o.rib.material.opacity=.5*I*(1-sp)}
 function goTwister(){const o=twisters[0];o.state=1;o.time=0;o.dur=3;o.x=o.hx;o.z=o.hz;walk=true;hero.set(o.x,at(o.x,o.z+24),o.z+24);yaw=0;pitch=.12;ui()}
-
+document.getElementById('tw').onclick=goTwister;
 const dust=cloud(260,0xb9b47a,.22),mist=cloud(240,0xeafaff,2.6);mist.material.opacity=.22;
 const bases=[[...toW(W,0,5),W.y]];
 let fxT=0;
@@ -649,6 +690,11 @@ if(dust.visible){const p=dust.geometry.attributes.position;for(let i=0;i<260;i++
 const spin=(o,x,y,z,k,speed,n)=>{const p=o.p.geometry.attributes.position;for(let i=0;i<n;i++){const u=(hash(i,o.i)+(o.t??s)*.22*speed)%1,r=(.4+u*u*3)*k*(.7+hash(i,3)*.6),g=i*2.4+(o.t??s)*speed*(5-u*2)+o.ph;p.setXYZ(i,x+Math.cos(g)*r+dx*u*u*2,y+u*10*k,z+Math.sin(g)*r+dz*u*u*2)}p.needsUpdate=true;o.p.geometry.setDrawRange(0,n*share|0);o.f.position.set(x,y,z);o.f.scale.setScalar(k);o.f.rotation.y=-(o.t??s)*4};
 uPx.value=ren.domElement.height/(2*Math.tan(cam.fov*Math.PI/360));for(const o of twisters)twisterStep(o,dt,c);
 const m=mist.geometry.attributes.position;for(let i=0;i<240;i++){const b=bases[0],u=(hash(i,2)+s*.3)%1;m.setXYZ(i,b[0]+(hash(i,3)-.5)*14+dx*u*3,b[2]+u*u*7,b[1]+(hash(i,4)-.5)*8+u*3)}m.needsUpdate=true;mist.geometry.setDrawRange(0,240*share|0)}
+
+// ========== 09-fire-village.js ==========
+// ===== Vila das Chamas, fonte e ranhuras =====
+// Arquivo: js/09-fire-village.js
+
 // ===== VILA DAS CHAMAS =====
 const lavaMat=new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{wt,uHz:HZ},vertexShader:`attribute vec3 aL;uniform float wt;varying vec3 w,l;varying float d;
 void main(){vec4 p=vec4(position,1.);
@@ -785,6 +831,11 @@ for(let i=0;i<260;i++){const q=i<100?22:46,a=i*(i<100?.0628:.0393),x=V.x+Math.co
 if(i%20==0){const y=at(x,z),m2=add(B(.25,3,.25),0x222226,x,y+1.5,z);G.add(m2);torches.push([x,z,y+3.1])}}
 for(let i=0;i<500;i++){const a=i*2.4,q=20+hash(i,6)*150,x=V.x+Math.cos(a)*q,z=V.z+Math.sin(a)*q;if(!free(x,z,1.5)||inCut(x,z))continue;const m=add(B(.07,.5+hash(i,7),.07),i%3?0x8a6a30:0x3a2a20,x,at(x,z)+.3,z);m.rotation.set(Math.sin(i)*.7,i,Math.cos(i*3)*.7);G.add(m)}
 instance(G);
+
+// ========== 10-temples.js ==========
+// ===== Templos =====
+// Arquivo: js/10-temples.js
+
 // ===== TEMPLOS =====
 const BAS=0x3b3534,BAS2=0x55504c,MET=0x8a6a30,DK=0x222226,glowO={emissive:0xc04a00};
 const sign=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.strokeStyle=x.fillStyle='#ff9a30';x.lineWidth=6;x.beginPath();x.arc(64,64,56,0,7);x.stroke();x.beginPath();x.moveTo(68,18);x.quadraticCurveTo(108,70,86,96);x.quadraticCurveTo(64,118,42,96);x.quadraticCurveTo(26,70,52,52);x.quadraticCurveTo(66,70,68,18);x.fill();return new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true})})();
@@ -838,6 +889,11 @@ tick+=dt;if(tick>.4){tick=0;near=torches.slice().sort((a,b)=>Math.hypot(a[0]-c.x
 lights.forEach((l,i)=>{const p=near[i];if(!p)return;l.position.set(p[0],p[2]+.5,p[1]);l.intensity=(.5+.9*night)*(1+Math.sin(s*11+i*2)*.1+Math.sin(s*23+i)*.07)});
 const sp=spark.geometry.attributes.position;for(let i=0;i<360;i++){const p=near[i%60]||[V.x,V.z,0],u=(hash(i,3)+s*(.4+hash(i,4)*.5))%1;sp.setXYZ(i,p[0]+Math.sin(u*7+i)*.4*u+breeze.uD.value.x*u*u*2,p[2]+.3+u*3,p[1]+Math.cos(u*6+i)*.4*u+breeze.uD.value.y*u*u*2)}sp.needsUpdate=true;spark.geometry.setDrawRange(0,360*share|0);
 const as=ash.geometry.attributes.position;for(let i=0;i<300;i++){const u=(hash(i,8)+s*.02)%1;as.setXYZ(i,c.x+((hash(i,9)*80+s*2*breeze.uD.value.x)%80+80)%80-40,c.y+20*(1-u),c.z+((hash(i,10)*80+s*2*breeze.uD.value.y)%80+80)%80-40)}as.needsUpdate=true;ash.geometry.setDrawRange(0,300*share|0)}}
+
+// ========== 11-water-village.js ==========
+// ===== Aldeia da Maré =====
+// Arquivo: js/11-water-village.js
+
 // ===== ALDEIA DA MARÉ =====
 {const Vx=-460,Vz=-460,G=new THREE.Group();scene.add(G);const PEARL=0xeee8d8,STN=0xb9c8cf,BLUE=0x2f6f9a,SIL=0xd5dde0;
 const bx=(w,h,d,c,x,y,z,ry=0,o)=>{const m=add(B(w,h,d),c,x,y,z,o);m.rotation.y=ry;G.add(m);return m},ms=(g,c,x,y,z,o)=>add(g,c,x,y,z,o);
@@ -942,6 +998,11 @@ globalThis.tide=s=>{stone.material.emissiveIntensity=.8+Math.sin(s*1.7)*.25+nigh
 const a=inner.geometry.attributes.position,b=out.geometry.attributes.position;for(let i=0;i<160;i++){const u=(hash(i,1)+s*(.08+hash(i,2)*.1))%1,g=i*2.4+s*1.6+u*5,q=(.3+hash(i,3))*Math.sin(u*3.14)*1.1;a.setXYZ(i,Vx+Math.cos(g)*q,y+4+u*6,Vz+Math.sin(g)*q)}
 for(let i=0;i<110;i++){const g=i*2.4+s*(.2+hash(i,4)*.3),q=3+hash(i,5)*5;b.setXYZ(i,Vx+Math.cos(g)*q,y+2+((hash(i,6)+s*.04)%1)*11,Vz+Math.sin(g)*q)}a.needsUpdate=b.needsUpdate=true}}
 instance(G)}
+
+// ========== 12-physics-water.js ==========
+// ===== Física: água e objetos =====
+// Arquivo: js/12-physics-water.js
+
 // ===== FÍSICA: água e objetos =====
 let swim=false,plast=0,stepT=0;
 const bodies=[[0,0,at(0,0)+3.5,23,0,0],...LAKES.map(([x,z,r,l])=>[x,z,l-.5,r,0,0])];
@@ -961,7 +1022,7 @@ for(const r of R.slice(1))for(let i=0;i<6;i++)prop(r.x+(i-3)*3,r.z+14+i%2*3,i);
 for(const[x,z]of[[-640,-260],[220,200],[-200,720],[-500,-355],[-250,-375]])for(let i=0;i<3;i++)prop(x+i*4-4,z+i*3,i);
 function physics(t){const dt=Math.min((t-plast)/1000,.05)||0;plast=t;const c=walk?hero:focus;
 const hw=walk&&waterAt(hero.x,hero.z);swim=!!hw&&hero.y<hw[2]-.3;
-if(swim){hero.y=Math.max(hero.y,hw[2]-1.2);hero.x+=hw[4]*1.5*dt;hero.z+=hw[5]*1.5*dt;avatar.position.set(hero.x,hero.y+Math.sin(t/300)*.05,hero.z);avatar.rotation.y=facing;if((stepT-=dt)<0){splash(hero.x,hw[2],hero.z,.6);stepT=.45}}
+if(swim){hero.y=Math.max(hero.y,hw[2]-1.2);hero.x+=hw[4]*1.5*dt;hero.z+=hw[5]*1.5*dt;if((stepT-=dt)<0){splash(hero.x,hw[2],hero.z,.6);stepT=.45}}
 for(const p of props){const P=p.m.position,v=p.v,e=Math.hypot(P.x-c.x,P.z-c.z);p.m.visible=e<250;if(e>150)continue;
 if(walk&&Math.hypot(P.x-hero.x,P.z-hero.z)<p.r+.7&&Math.abs(P.y-hero.y-.8)<2){const a=Math.atan2(P.z-hero.z,P.x-hero.x);v.x=Math.cos(a)*6;v.z=Math.sin(a)*6;p.sleep=false}
 if(p.sleep)continue;v.y-=20*dt;const w=waterAt(P.x,P.z);let wet=false;
@@ -981,19 +1042,60 @@ ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam);
 const hit=ray.intersectObjects(props.map(p=>p.m).filter(m=>m.visible))[0];
 if(hit){const p=props.find(p=>p.m===hit.object);p.v.addScaledVector(ray.ray.direction,10);p.v.y=Math.max(p.v.y,0)+8;p.m.position.y+=.2;p.sleep=false;return}
 const wh=ray.intersectObjects(waters)[0];if(wh){const q3=wh.point;splash(q3.x,q3.y,q3.z,1.4);for(const p of props){const d=p.m.position.distanceTo(q3);if(d<6){p.v.x+=(p.m.position.x-q3.x)/(d||1)*4;p.v.z+=(p.m.position.z-q3.z)/(d||1)*4;p.v.y+=4;p.sleep=false}}}});
-// ===== CÂMERA E CONTROLES =====
-const $=id=>document.getElementById(id);let walk=false,yaw=0,pitch=1.05,dist=2600,q=1;const focus=V(0,0,0),hero=V(0,95,0),keys={},pts=new Map();let facing=0;
-const avatar=new THREE.Group();scene.add(avatar);const avatarMarker=new THREE.Mesh(cyl(.35,.35,1.7),mat(0xffd257));avatarMarker.name='marker';avatarMarker.visible=false;avatarMarker.position.y=.85;avatar.add(avatarMarker);
-function full(){walk=false;focus.set(0,0,0);yaw=0;pitch=1.15;dist=1100/(Math.tan(.48)*Math.min(1,innerWidth/innerHeight));ui()}
-function ui(){$('info').textContent=walk?'Analógico: até o fim corre. Teclado: WASD e Shift. Arraste o lado direito para olhar.':'ELEMENTARIS, 2 × 2 km. Arraste para mover o mapa. Roda ou dois dedos: zoom.';scene.fog=fog}
-$('act').onclick=use;const onUse=e=>{if(e.code=='KeyE'&&!e.repeat)use()};addEventListener('keydown',onUse);
 
-let escala=1;function size(){const w=mount.clientWidth||innerWidth,h=mount.clientHeight||innerHeight;ren.setPixelRatio(Math.min(devicePixelRatio,[1,1.5,2][q])*escala);ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+// ========== 13-hero-controls.js ==========
+// ===== Personagem, animações, física e controles =====
+// Arquivo: js/13-hero-controls.js
+
+// ===== CÂMERA E CONTROLES =====
+const $=id=>document.getElementById(id);let walk=false,yaw=0,pitch=1.05,dist=2600,q=1;const focus=V(0,0,0),hero=V(0,95,0),keys={},pts=new Map();let vy=0,noAr=false;
+// ===== PERSONAGEM =====
+const avatar=new THREE.Group();avatar.visible=false;scene.add(avatar);
+const anim=(()=>{const C=JSON.parse(document.getElementById('heroData').textContent),raw=atob(C.bin),u8=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)u8[i]=raw.charCodeAt(i);
+const get=(n,T)=>new T(u8.buffer,C.sec[n][0],C.sec[n][1]),A=(n,T,s,norm)=>new THREE.BufferAttribute(get(n,T),s,norm),geo=new THREE.BufferGeometry();
+geo.setAttribute('position',A('pos',Float32Array,3));geo.setAttribute('normal',A('nor',Int16Array,3,true));geo.setAttribute('uv',A('uv',Uint16Array,2,true));
+geo.setAttribute('skinIndex',A('j',Uint8Array,4));geo.setAttribute('skinWeight',A('w',Uint8Array,4,true));geo.setIndex(A('i',Uint16Array,1));
+const maps={},tl=new THREE.TextureLoader();for(const k in C.tex)maps[k]=tl.load(C.tex[k]);
+const mesh=new THREE.SkinnedMesh(geo,new THREE.MeshStandardMaterial(Object.assign({skinning:true,metalness:0,roughness:1},maps)));
+const rig=new THREE.Group();rig.scale.setScalar(1.8/.981);avatar.add(rig);
+const arm=new THREE.Group();arm.rotation.x=-Math.PI/2;rig.add(arm);
+const bones=C.bones.map(([n,p,t],k)=>{const b=new THREE.Bone();b.name='b'+k;b.position.fromArray(t);return b});
+C.bones.forEach(([n,p],k)=>(p<0?arm:bones[p]).add(bones[k]));
+const inv=get('inv',Float32Array);mesh.bind(new THREE.Skeleton(bones,bones.map((b,k)=>new THREE.Matrix4().fromArray(inv,k*16))),new THREE.Matrix4());
+mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;rig.add(mesh);
+const mixer=new THREE.AnimationMixer(avatar),acts={};
+for(const n in C.clips){const len=C.clips[n],times=Float32Array.from({length:len},(_,i)=>i/24),q=get(n+'q',Int16Array),p=get(n+'p',Float32Array),tr=[];
+C.bones.forEach((b,k)=>tr.push(new THREE.QuaternionKeyframeTrack('b'+k+'.quaternion',times,Float32Array.from(q.subarray(k*len*4,(k+1)*len*4),v=>v/32767))));
+C.mov.forEach((k,m)=>tr.push(new THREE.VectorKeyframeTrack('b'+k+'.position',times,p.slice(m*len*3,(m+1)*len*3))));
+const a=acts[n]=mixer.clipAction(new THREE.AnimationClip(n,-1,tr));if(n=='jump'||n=='land'||n=='cast'){a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true}}
+let cur=null;function play(n){if(cur===n)return;const a=acts[n].reset().play();if(cur)a.crossFadeFrom(acts[cur],.18,false);cur=n}
+play('idle');return{play,acts,mixer,rig,get cur(){return cur}}})();
+// ===== FÍSICA E ESTADOS DO PERSONAGEM =====
+let landT=0,castT=0,correr=false,face=Math.PI,lastX=0,lastZ=0,wasJump=false,wasCast=false;
+function jump(){if(!walk||noAr||swim)return;noAr=true;vy=8;castT=0}
+function cast(){if(!walk||noAr||swim)return;castT=2.2;anim.acts.cast.timeScale=2}
+function heroStep(dt){if(!(dt>0))return;
+const j=!!keys.Space,m=!!keys.KeyF;if(j&&!wasJump)jump();if(m&&!wasCast)cast();wasJump=j;wasCast=m;
+const dx=hero.x-lastX,dz=hero.z-lastZ,d=Math.hypot(dx,dz),sp=d<3?d/dt:0;lastX=hero.x;lastZ=hero.z;
+if(sp>.3){const a=Math.atan2(dx,dz);face+=Math.atan2(Math.sin(a-face),Math.cos(a-face))*Math.min(1,dt*12);castT=0;landT=0}
+landT-=dt;castT-=dt;
+let n='idle';if(swim)n='swim';else if(noAr)n='jump';else if(sp>6)n='run';else if(sp>.3)n='walk';else if(castT>0)n='cast';else if(landT>0)n='land';
+anim.play(n);anim.acts.walk.timeScale=clamp(sp/1.3,.8,2.6);anim.acts.run.timeScale=clamp(sp/5.5,.8,1.7);anim.acts.swim.timeScale=sp>.3?1:.45;
+anim.rig.position.y=swim?.8:n=='idle'?Math.sin(performance.now()/650)*.008:0;
+anim.mixer.update(dt);avatar.position.copy(hero);avatar.rotation.y=face}
+
+function full(){walk=false;focus.set(0,0,0);yaw=0;pitch=1.15;dist=1100/(Math.tan(.48)*Math.min(1,innerWidth/innerHeight));ui()}
+function ui(){$('mode').textContent=walk?'Voltar à vista aérea':'Explorar a pé';$('info').textContent=walk?'Toque: arraste à esquerda para andar e à direita para olhar. Teclado: WASD, Shift, Espaço (pular), F (magia), E (interagir).':'ELEMENTARIS, 2 × 2 km. Arraste para mover, use dois dedos (ou a roda) para zoom e giro.';scene.fog=fog}
+addEventListener('keydown',e=>{if(e.code=='KeyE'&&!e.repeat)use()});
+$('mode').onclick=()=>{sound();walk=!walk;if(walk){hero.set(clamp(focus.x,-990,990),0,clamp(focus.z,-990,990)+(Math.hypot(focus.x,focus.z)<40?60:0));pitch=.25}else{focus.copy(hero);dist=600;pitch=.9}ui()};
+$('top').onclick=full;$('iniciar').onclick=()=>{$('inicio').hidden=true;$('ctrl').hidden=false;$('iniciar').blur();$('mode').onclick()};$('q').onchange=e=>{q=+e.target.value;size()};
+let escala=1;function size(){ren.setPixelRatio(Math.min(devicePixelRatio,[1,1.5,2][q])*escala);ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 addEventListener('resize',size);
 const el=ren.domElement;
 el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,move:e.clientX<innerWidth/2&&e.pointerType=='touch',btn:e.button})};
-el.onpointerup=el.onpointercancel=e=>pts.delete(e.pointerId);
-el.onpointermove=e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y,o=[...pts.values()].find(a=>a!==p);
+el.onpointerup=el.onpointercancel=e=>{if(pts.get(e.pointerId)?.move)$('stick').hidden=true;pts.delete(e.pointerId)};
+el.addEventListener('pointerdown',e=>{const p=pts.get(e.pointerId);if(walk&&p&&p.move){const k=$('stick');k.hidden=false;k.style.left=p.x+'px';k.style.top=p.y+'px';k.firstChild.style.transform=''}});
+el.onpointermove=e=>{const p=pts.get(e.pointerId);if(!p)return;if(p.move){const a=e.clientX-p.sx,b=e.clientY-p.sy,l=Math.max(1,Math.hypot(a,b)/40);$('stick').firstChild.style.transform=`translate(${a/l}px,${b/l}px)`}const dx=e.clientX-p.x,dy=e.clientY-p.y,o=[...pts.values()].find(a=>a!==p);
 if(walk){if(!p.move){yaw-=dx*.006;pitch=clamp(pitch+dy*.004,-.15,1)}}
 else if(o){const a=Math.hypot(p.x-o.x,p.y-o.y),b=Math.hypot(e.clientX-o.x,e.clientY-o.y);if(b>5)dist=clamp(dist*a/b,80,6000);
 let t=Math.atan2(e.clientY-o.y,e.clientX-o.x)-Math.atan2(p.y-o.y,p.x-o.x);t=Math.atan2(Math.sin(t),Math.cos(t));yaw+=t;pitch=clamp(pitch+dy*.002,.35,1.5)}
@@ -1001,14 +1103,17 @@ else if(p.btn==2){yaw-=dx*.005;pitch=clamp(pitch+dy*.004,.35,1.5)}
 else{const k=dist/innerHeight,c=Math.cos(yaw),s=Math.sin(yaw);focus.x=clamp(focus.x-(dx*c+dy*s)*k,-1000,1000);focus.z=clamp(focus.z-(dy*c-dx*s)*k,-1000,1000)}
 p.x=e.clientX;p.y=e.clientY};
 el.onwheel=e=>{if(!walk)dist=clamp(dist*(e.deltaY>0?1.12:.89),80,6000)};el.oncontextmenu=e=>e.preventDefault();
-const onKeyDown=e=>{keys[e.code]=1;if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault()};const onKeyUp=e=>{keys[e.code]=0};addEventListener('keydown',onKeyDown);addEventListener('keyup',onKeyUp);
-const labels=R.map((r,n)=>{const e=document.createElement('div');e.className='l';e.textContent=r.n;e.style.borderColor=['#e5c56d','#48b6f0','#d8f0e8','#ff7a35','#b98cff'][n];mount.appendChild(e);return e});
+const alias={ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD'};
+onkeydown=e=>{keys[alias[e.code]||e.code]=1;if(e.code=='Space'||alias[e.code])e.preventDefault()};onkeyup=e=>keys[alias[e.code]||e.code]=0;onblur=()=>{for(const k in keys)keys[k]=0};
+const press=(id,fn)=>$(id).onpointerdown=e=>{e.preventDefault();fn()};
+press('bPular',jump);press('bMagia',cast);press('act',use);press('bCorrer',()=>{correr=!correr;$('bCorrer').setAttribute('aria-pressed',correr)});
+const labels=R.map((r,n)=>{const e=document.createElement('div');e.className='l';e.textContent=r.n;e.style.borderColor=['#e5c56d','#48b6f0','#d8f0e8','#ff7a35','#b98cff'][n];document.body.appendChild(e);return e});
 let last=0;
-let parou=false,raf=0,alive=true;function frame(t){if(!alive)return;raf=requestAnimationFrame(frame);try{const dt=Math.min((t-last)/1000,.05);last=t;
-if(walk){if(keys.ArrowLeft)yaw+=dt*1.6;if(keys.ArrowRight)yaw-=dt*1.6;let f=(keys.KeyW||0)-(keys.KeyS||0),s=(keys.KeyD||0)-(keys.KeyA||0);
+let parou=false;function frame(t){requestAnimationFrame(frame);try{const dt=Math.min((t-last)/1000,.05);last=t;
+if(walk){let f=(keys.KeyW||0)-(keys.KeyS||0),s=(keys.KeyD||0)-(keys.KeyA||0);
 for(const p of pts.values())if(p.move){s=clamp((p.x-p.sx)/50,-1,1);f=clamp((p.sy-p.y)/50,-1,1)}
-move(f,s,dt);avatar.position.set(hero.x,hero.y,hero.z);avatar.rotation.y=facing;focus.set(hero.x,hero.y+3,hero.z)}else focus.y=at(focus.x,focus.z);
-avatar.visible=walk;const D=walk?14:dist;
+move(f,s,dt);heroStep(dt);focus.set(hero.x,hero.y+1.6,hero.z)}else focus.y=at(focus.x,focus.z);
+avatar.visible=walk;const D=walk?7:dist;
 cam.position.set(focus.x+Math.sin(yaw)*Math.cos(pitch)*D,focus.y+Math.sin(pitch)*D,focus.z+Math.cos(yaw)*Math.cos(pitch)*D);
 if(walk){cam.position.y=Math.max(cam.position.y,at(cam.position.x,cam.position.z)+2);for(const F of CAVES){const h=F.mound(...loc(F,cam.position.x,cam.position.z));if(h!==null)cam.position.y=Math.max(cam.position.y,h+2)}}cam.lookAt(focus);world(t);const nr=walk?.2:2;if(cam.near!=nr){cam.near=nr;cam.updateProjectionMatrix()}
 if(inside){avatar.visible=false;cam.position.set(hero.x,hero.y+2.4,hero.z);cam.lookAt(hero.x-Math.sin(yaw),hero.y+2.4-(pitch-.25),hero.z-Math.cos(yaw))}
@@ -1016,10 +1121,15 @@ const view=[900,1500,2400][q],mata=[350,600,900][q];
 for(const c of chunks){const dd=Math.hypot(c.x-focus.x,c.z-focus.z),on=true,l=walk?(dd<250+q*120?0:dd<700?1:2):(q?0:1);
 c.lod.forEach((m,i)=>m.visible=on&&i==l);const trees=!lid.value&&(walk?dd<mata:dist<1800||q>0);for(const m of c.trees){m.visible=on&&trees&&m.userData.near==(walk&&dd<130+q*80);m.count=m.userData.n*[.3,.55,.8][q]|0}}
 R.forEach((r,n)=>{const p=V(r.x,r.z,r.h+60).project(cam),e=labels[n];e.style.display=!walk&&p.z<1?'':'none';e.style.left=(p.x+1)*innerWidth/2+'px';e.style.top=(1-p.y)*innerHeight/2+'px'});
-daylight(t);plaza(t);villages(t);nature(t);fire(t,.016);tide(t/1000);fog.near=walk?view*.35:dist*.8;fog.far=walk?view*1.6:dist+2800;physics(t);magia(t);otim(t);raios(t);veios(t);tec(t);ar(t);elev(t);nuvens(t);padrao(t);present(t);if(boot.onTick)boot.onTick({x:hero.x,y:hero.y,z:hero.z,facing,yaw,onFoot:!!walk,swim:!!swim,indoors:!!inside,moving:!!(walk&&(keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||[...pts.values()].some(p=>p.move))),running:!!(keys.ShiftLeft||keys.ShiftRight),dt})}catch(e){if(!parou){parou=true;falha("mapa",e)}}}
+daylight(t);plaza(t);villages(t);nature(t);fire(t,.016);tide(t/1000);fog.near=walk?view*.35:dist*.8;fog.far=walk?view*1.6:dist+2800;physics(t);magia(t);otim(t);raios(t);veios(t);tec(t);ar(t);elev(t);nuvens(t);padrao(t);present(t)}catch(e){if(!parou){parou=true;falha("mapa",e)}}}
 // Proteção: identifica a parte com defeito sem derrubar o mapa
 function falha(nome,e){console.error('Falha em '+nome+': '+(e&&e.message)+'\n'+String(e&&e.stack).split('\n').slice(0,4).join('\n'))}
 function mod(nome,cria){try{let f=cria();return t=>{if(f)try{f(t)}catch(e){f=null;falha(nome,e)}}}catch(e){falha(nome,e);return()=>{}}}
+
+// ========== 14-fantasy.js ==========
+// ===== Aurora, lua e energia fantasia =====
+// Arquivo: js/14-fantasy.js
+
 // ===== FANTASIA E REALISMO: horizonte, energia ocasional, aurora e lua =====
 const magia=mod('magia',()=>{
 const ELEM=[0xffe29a,0x45c8ff,0xc8fff0,0xff7a2a,0xb98cff],uni={uTm:{value:0},uN:{value:0},uHz:HZ,uCl:CL,uSun:SUN};
@@ -1061,6 +1171,11 @@ return t=>{uni.uTm.value=t/1000;uni.uN.value=night;aur.visible=night>.05;
 fire2.o.visible=walk;if(walk){fire2.o.material.opacity=.3+.7*night;fire2.step(t)}
 moon.position.set(cam.position.x+2600,cam.position.y+1900,cam.position.z-6200);mm.opacity=rm.opacity=.22+.7*night;
 }});
+
+// ========== 15-storm-village.js ==========
+// ===== Aldeia da Tempestade (raios, veios, tech) =====
+// Arquivo: js/15-storm-village.js
+
 // ===== ALDEIA DA TEMPESTADE: cristais condutores, Pedra do Raio e raios mágicos =====
 const raios=mod('raios',()=>{
 const X=-460,Z=460,Y=at(X,Z),V3=(x,y,z)=>new THREE.Vector3(x,y,z),rnd=Math.random,ADD=THREE.AdditiveBlending;
@@ -1235,6 +1350,11 @@ let last=0;
 return t=>{const dt=Math.min(.05,(t-last)/1000),s=t/1000;last=t;G.visible=Math.hypot(cam.position.x-X,cam.position.z-Z)<2200;if(!G.visible||Math.hypot(cam.position.x-X,cam.position.z-Z)>globalThis.alcance)return;U.t.value=s;
 for(const[a,ax,v]of spin)a.rotation[ax]+=v*dt;for(const[a,y]of floats)a.position.y=y+Math.sin(s*1.5+y)*.8;
 segs.forEach((g,i)=>hit[i]=g.id>=0&&tg[g.id]?tg[g.id].hit:0);ha.needsUpdate=true}});
+
+// ========== 16-air-village.js ==========
+// ===== Aldeia do Ar =====
+// Arquivo: js/16-air-village.js
+
 // ===== ALDEIA DO AR: ilha flutuante com Templo do Ar, Pedra do Ar, mini tornados e correntes ascendentes =====
 const ar=mod('ar',()=>{
 const X=460,Z=-460,IX=460,IZ=-575,H0=150,o=new THREE.Object3D(),V=(x,y,z)=>new THREE.Vector3(x,y,z),rnd=Math.random;
@@ -1305,10 +1425,15 @@ air.rotation.y=s*.25;air.position.y=Y+15+Math.sin(s*.8)*.6;bits.forEach((b,i)=>{
 // correntes: espirais na Pedra do Ar, colunas ascendentes sob a ilha e junto ao elevador
 const W=winds.geometry.attributes.position.array;for(let i=0;i<420;i++){const u=(s*(.08+hash(i,4)*.06)+hash(i,2))%1;
 if(i<180){const a=s*1.8+i*.35,r=5+(i%3)*1.4;W.set([X+Math.cos(a)*r,Y+8+u*15,Z+Math.sin(a)*r],i*3)}else{const n=i%3,cx=[IX,IX-48,IX+52][n],cz=[IZ+LZ,IZ+45,IZ+30][n],a=u*18+i,r=3+u*4,b=at(cx,cz);W.set([cx+Math.cos(a)*r,b+u*(H0-b),cz+Math.sin(a)*r],i*3)}}winds.geometry.attributes.position.needsUpdate=true}});
+
+// ========== 17-elevators-clouds.js ==========
+// ===== Elevadores e nuvens =====
+// Arquivo: js/17-elevators-clouds.js
+
 // ===== ELEVADORES DAS ILHAS: esperam 10 s, sobem em 14 s, esperam 10 s e descem =====
 const elev=mod('elevadores',()=>{const decor=[];
 const MARB=mat(0xeee8d8),LUZ=mat(0x8fe8ff,{emissive:0x2a8aa0}),lifts=[],aviso=document.createElement('div');
-aviso.style.cssText='position:fixed;left:8px;right:8px;top:18%;text-align:center;text-shadow:0 1px 4px #000;pointer-events:none';mount.appendChild(aviso);aviso.dataset.world='1';
+aviso.style.cssText='position:fixed;left:8px;right:8px;top:18%;text-align:center;text-shadow:0 1px 4px #000;pointer-events:none';document.body.appendChild(aviso);
 const piso=(x,z,y,fn)=>{const F=Fr(x,z,0,y);F.in=()=>false;F.floors.push(fn);frames.push(F);return F};
 // ponto livre: sem casas, obstáculos ou água, e com chão quase plano
 function livre(x,z){const h=[];for(let a=0;a<8;a++)h.push(at(x+Math.cos(a*.785)*5,z+Math.sin(a*.785)*5));h.push(at(x,z));
@@ -1336,7 +1461,7 @@ globalThis.elLifts=lifts;
 return t=>{let txt='';for(const G of decor)G.visible=Math.hypot(cam.position.x-G.position.x,cam.position.z-G.position.z)<Math.max(900,globalThis.alcance);
 for(const L of lifts){const c=(t/1000+L.fase)%48,k=c<10?0:c<24?sm((c-10)/14):c<34?1:1-sm((c-34)/14),y=mix(L.base,L.top,k);
 const dentro=walk&&Math.hypot(hero.x-L.x,hero.z-L.z)<5.4&&Math.abs(hero.y-L.F.y)<1.7;
-L.F.y=y;L.g.position.y=y;if(dentro)hero.y=y;
+L.F.y=y;L.g.position.y=y;if(dentro&&!noAr)hero.y=y;
 if(walk&&Math.hypot(hero.x-L.x,hero.z-L.z)<14)txt=c<10?'Elevador sobe em '+Math.ceil(10-c)+' s':c<24?'Subindo':c<34?'Elevador desce em '+Math.ceil(34-c)+' s':'Descendo'}
 if(aviso.textContent!==txt)aviso.textContent=txt}});
 // ===== NUVENS, FUMAÇA E VAPOR (poucos sprites) =====
@@ -1354,6 +1479,11 @@ for(let k=0,n=0;k<600&&n<20;k++){const x=-460+(hash(k,5)-.5)*440,z=-460+(hash(5,
 return t=>{const s=t/1000;L.forEach(p=>{const m=p.m;m.visible=q>0||p.i%2==0;let x=p.x,y=p.y,z=p.z,o=p.op,k=1;
 if(p.sobe){const u=(s*(p.sobe>50?.04:.12)+p.f)%1;y+=u*p.sobe;x+=u*u*p.sobe*.5;o*=Math.sin(u*3.1416);k=.5+u*1.3}else x+=Math.sin(s*.05+p.i)*8;
 m.position.set(x,y,z);m.scale.set(p.w*k,p.h*k,1);m.material.opacity=o*clamp((cam.position.distanceTo(m.position)-20)/60,.12,1)})}});
+
+// ========== 18-main.js ==========
+// ===== Padrões elementais, otimização e bootstrap =====
+// Arquivo: js/18-main.js
+
 // ===== PADRÃO ELEMENTAL: água, cristal e chama compartilhados =====
 const padrao=mod('padrão elemental',()=>{
 const VS='varying vec3 vW;void main(){vec4 p=vec4(position,1.);\n#ifdef USE_INSTANCING\np=instanceMatrix*p;\n#endif\nvec4 w=modelMatrix*p;vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
@@ -1376,14 +1506,7 @@ let n=vidro?m:novos.get(m);
 if(!n){n=new THREE.MeshPhongMaterial({color:m.color,emissive:m.emissive&&m.emissive.getHex()?m.emissive:m.color.clone().multiplyScalar(.25),specular:0xffffff,shininess:140,flatShading:true});novos.set(m,n)}
 if(!n.userData.cr){n.userData.cr=1;n.onBeforeCompile=cristal;n.needsUpdate=true}o.material=n})}});
 // ===== OTIMIZAÇÃO: alcance dos efeitos, resolução dinâmica e qualidade inicial =====
-if(typeof navigator!=='undefined'&&navigator.deviceMemory<=4&&boot.quality==null)q=0
+if(typeof navigator!=='undefined'&&navigator.deviceMemory<=4){q=0;$('q').value='0'}
 const otim=mod('otimização',()=>{let n=0,t0=0;return t=>{globalThis.alcance=walk?[500,900,1600][q]:2500;n++;
 if(t-t0>2000){const fps=n*1000/(t-t0);if(t0){if(fps<26&&escala>.65){escala-=.1;size()}else if(fps>52&&escala<1){escala=Math.min(1,escala+.1);size()}}t0=t;n=0}}});
-if(boot.quality!=null)q=+boot.quality;
-size();
-if(boot.startOnFoot){walk=true;hero.set(0,0,78);yaw=Math.PI;facing=0;pitch=.32;ui()}else full();
-raf=requestAnimationFrame(frame);
-function dispose(){alive=false;cancelAnimationFrame(raf);removeEventListener('keydown',onKeyDown);removeEventListener('keyup',onKeyUp);removeEventListener('keydown',onUse);removeEventListener('resize',size);ren.dispose();ren.domElement.remove();mount.querySelectorAll('.l,[data-world]').forEach(n=>n.remove())}
-return {keys,avatar,hero,sound,dispose,get facing(){return facing},get onFoot(){return walk}};
-
-}
+size();full();requestAnimationFrame(frame);

@@ -1,0 +1,82 @@
+// ===== Personagem, animações, física e controles =====
+// Arquivo: js/13-hero-controls.js
+"use strict";
+
+// ===== CÂMERA E CONTROLES =====
+const $=id=>document.getElementById(id);let walk=false,yaw=0,pitch=1.05,dist=2600,q=1;const focus=V(0,0,0),hero=V(0,95,0),keys={},pts=new Map();let vy=0,noAr=false;
+// ===== PERSONAGEM =====
+const avatar=new THREE.Group();avatar.visible=false;scene.add(avatar);
+const anim=(()=>{const C=JSON.parse(document.getElementById('heroData').textContent),raw=atob(C.bin),u8=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)u8[i]=raw.charCodeAt(i);
+const get=(n,T)=>new T(u8.buffer,C.sec[n][0],C.sec[n][1]),A=(n,T,s,norm)=>new THREE.BufferAttribute(get(n,T),s,norm),geo=new THREE.BufferGeometry();
+geo.setAttribute('position',A('pos',Float32Array,3));geo.setAttribute('normal',A('nor',Int16Array,3,true));geo.setAttribute('uv',A('uv',Uint16Array,2,true));
+geo.setAttribute('skinIndex',A('j',Uint8Array,4));geo.setAttribute('skinWeight',A('w',Uint8Array,4,true));geo.setIndex(A('i',Uint16Array,1));
+const maps={},tl=new THREE.TextureLoader();for(const k in C.tex)maps[k]=tl.load(C.tex[k]);
+const mesh=new THREE.SkinnedMesh(geo,new THREE.MeshStandardMaterial(Object.assign({skinning:true,metalness:0,roughness:1},maps)));
+const rig=new THREE.Group();rig.scale.setScalar(1.8/.981);avatar.add(rig);
+const arm=new THREE.Group();arm.rotation.x=-Math.PI/2;rig.add(arm);
+const bones=C.bones.map(([n,p,t],k)=>{const b=new THREE.Bone();b.name='b'+k;b.position.fromArray(t);return b});
+C.bones.forEach(([n,p],k)=>(p<0?arm:bones[p]).add(bones[k]));
+const inv=get('inv',Float32Array);mesh.bind(new THREE.Skeleton(bones,bones.map((b,k)=>new THREE.Matrix4().fromArray(inv,k*16))),new THREE.Matrix4());
+mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;rig.add(mesh);
+const mixer=new THREE.AnimationMixer(avatar),acts={};
+for(const n in C.clips){const len=C.clips[n],times=Float32Array.from({length:len},(_,i)=>i/24),q=get(n+'q',Int16Array),p=get(n+'p',Float32Array),tr=[];
+C.bones.forEach((b,k)=>tr.push(new THREE.QuaternionKeyframeTrack('b'+k+'.quaternion',times,Float32Array.from(q.subarray(k*len*4,(k+1)*len*4),v=>v/32767))));
+C.mov.forEach((k,m)=>tr.push(new THREE.VectorKeyframeTrack('b'+k+'.position',times,p.slice(m*len*3,(m+1)*len*3))));
+const a=acts[n]=mixer.clipAction(new THREE.AnimationClip(n,-1,tr));if(n=='jump'||n=='land'||n=='cast'){a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true}}
+let cur=null;function play(n){if(cur===n)return;const a=acts[n].reset().play();if(cur)a.crossFadeFrom(acts[cur],.18,false);cur=n}
+play('idle');return{play,acts,mixer,rig,get cur(){return cur}}})();
+// ===== FÍSICA E ESTADOS DO PERSONAGEM =====
+let landT=0,castT=0,correr=false,face=Math.PI,lastX=0,lastZ=0,wasJump=false,wasCast=false;
+function jump(){if(!walk||noAr||swim)return;noAr=true;vy=8;castT=0}
+function cast(){if(!walk||noAr||swim)return;castT=2.2;anim.acts.cast.timeScale=2}
+function heroStep(dt){if(!(dt>0))return;
+const j=!!keys.Space,m=!!keys.KeyF;if(j&&!wasJump)jump();if(m&&!wasCast)cast();wasJump=j;wasCast=m;
+const dx=hero.x-lastX,dz=hero.z-lastZ,d=Math.hypot(dx,dz),sp=d<3?d/dt:0;lastX=hero.x;lastZ=hero.z;
+if(sp>.3){const a=Math.atan2(dx,dz);face+=Math.atan2(Math.sin(a-face),Math.cos(a-face))*Math.min(1,dt*12);castT=0;landT=0}
+landT-=dt;castT-=dt;
+let n='idle';if(swim)n='swim';else if(noAr)n='jump';else if(sp>6)n='run';else if(sp>.3)n='walk';else if(castT>0)n='cast';else if(landT>0)n='land';
+anim.play(n);anim.acts.walk.timeScale=clamp(sp/1.3,.8,2.6);anim.acts.run.timeScale=clamp(sp/5.5,.8,1.7);anim.acts.swim.timeScale=sp>.3?1:.45;
+anim.rig.position.y=swim?.8:n=='idle'?Math.sin(performance.now()/650)*.008:0;
+anim.mixer.update(dt);avatar.position.copy(hero);avatar.rotation.y=face}
+
+function full(){walk=false;focus.set(0,0,0);yaw=0;pitch=1.15;dist=1100/(Math.tan(.48)*Math.min(1,innerWidth/innerHeight));ui()}
+function ui(){$('mode').textContent=walk?'Voltar à vista aérea':'Explorar a pé';$('info').textContent=walk?'Toque: arraste à esquerda para andar e à direita para olhar. Teclado: WASD, Shift, Espaço (pular), F (magia), E (interagir).':'ELEMENTARIS, 2 × 2 km. Arraste para mover, use dois dedos (ou a roda) para zoom e giro.';scene.fog=fog}
+addEventListener('keydown',e=>{if(e.code=='KeyE'&&!e.repeat)use()});
+$('mode').onclick=()=>{sound();walk=!walk;if(walk){hero.set(clamp(focus.x,-990,990),0,clamp(focus.z,-990,990)+(Math.hypot(focus.x,focus.z)<40?60:0));pitch=.25}else{focus.copy(hero);dist=600;pitch=.9}ui()};
+$('top').onclick=full;$('iniciar').onclick=()=>{$('inicio').hidden=true;$('ctrl').hidden=false;$('iniciar').blur();$('mode').onclick()};$('q').onchange=e=>{q=+e.target.value;size()};
+let escala=1;function size(){ren.setPixelRatio(Math.min(devicePixelRatio,[1,1.5,2][q])*escala);ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',size);
+const el=ren.domElement;
+el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,move:e.clientX<innerWidth/2&&e.pointerType=='touch',btn:e.button})};
+el.onpointerup=el.onpointercancel=e=>{if(pts.get(e.pointerId)?.move)$('stick').hidden=true;pts.delete(e.pointerId)};
+el.addEventListener('pointerdown',e=>{const p=pts.get(e.pointerId);if(walk&&p&&p.move){const k=$('stick');k.hidden=false;k.style.left=p.x+'px';k.style.top=p.y+'px';k.firstChild.style.transform=''}});
+el.onpointermove=e=>{const p=pts.get(e.pointerId);if(!p)return;if(p.move){const a=e.clientX-p.sx,b=e.clientY-p.sy,l=Math.max(1,Math.hypot(a,b)/40);$('stick').firstChild.style.transform=`translate(${a/l}px,${b/l}px)`}const dx=e.clientX-p.x,dy=e.clientY-p.y,o=[...pts.values()].find(a=>a!==p);
+if(walk){if(!p.move){yaw-=dx*.006;pitch=clamp(pitch+dy*.004,-.15,1)}}
+else if(o){const a=Math.hypot(p.x-o.x,p.y-o.y),b=Math.hypot(e.clientX-o.x,e.clientY-o.y);if(b>5)dist=clamp(dist*a/b,80,6000);
+let t=Math.atan2(e.clientY-o.y,e.clientX-o.x)-Math.atan2(p.y-o.y,p.x-o.x);t=Math.atan2(Math.sin(t),Math.cos(t));yaw+=t;pitch=clamp(pitch+dy*.002,.35,1.5)}
+else if(p.btn==2){yaw-=dx*.005;pitch=clamp(pitch+dy*.004,.35,1.5)}
+else{const k=dist/innerHeight,c=Math.cos(yaw),s=Math.sin(yaw);focus.x=clamp(focus.x-(dx*c+dy*s)*k,-1000,1000);focus.z=clamp(focus.z-(dy*c-dx*s)*k,-1000,1000)}
+p.x=e.clientX;p.y=e.clientY};
+el.onwheel=e=>{if(!walk)dist=clamp(dist*(e.deltaY>0?1.12:.89),80,6000)};el.oncontextmenu=e=>e.preventDefault();
+const alias={ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD'};
+onkeydown=e=>{keys[alias[e.code]||e.code]=1;if(e.code=='Space'||alias[e.code])e.preventDefault()};onkeyup=e=>keys[alias[e.code]||e.code]=0;onblur=()=>{for(const k in keys)keys[k]=0};
+const press=(id,fn)=>$(id).onpointerdown=e=>{e.preventDefault();fn()};
+press('bPular',jump);press('bMagia',cast);press('act',use);press('bCorrer',()=>{correr=!correr;$('bCorrer').setAttribute('aria-pressed',correr)});
+const labels=R.map((r,n)=>{const e=document.createElement('div');e.className='l';e.textContent=r.n;e.style.borderColor=['#e5c56d','#48b6f0','#d8f0e8','#ff7a35','#b98cff'][n];document.body.appendChild(e);return e});
+let last=0;
+let parou=false;function frame(t){requestAnimationFrame(frame);try{const dt=Math.min((t-last)/1000,.05);last=t;
+if(walk){let f=(keys.KeyW||0)-(keys.KeyS||0),s=(keys.KeyD||0)-(keys.KeyA||0);
+for(const p of pts.values())if(p.move){s=clamp((p.x-p.sx)/50,-1,1);f=clamp((p.sy-p.y)/50,-1,1)}
+move(f,s,dt);heroStep(dt);focus.set(hero.x,hero.y+1.6,hero.z)}else focus.y=at(focus.x,focus.z);
+avatar.visible=walk;const D=walk?7:dist;
+cam.position.set(focus.x+Math.sin(yaw)*Math.cos(pitch)*D,focus.y+Math.sin(pitch)*D,focus.z+Math.cos(yaw)*Math.cos(pitch)*D);
+if(walk){cam.position.y=Math.max(cam.position.y,at(cam.position.x,cam.position.z)+2);for(const F of CAVES){const h=F.mound(...loc(F,cam.position.x,cam.position.z));if(h!==null)cam.position.y=Math.max(cam.position.y,h+2)}}cam.lookAt(focus);world(t);const nr=walk?.2:2;if(cam.near!=nr){cam.near=nr;cam.updateProjectionMatrix()}
+if(inside){avatar.visible=false;cam.position.set(hero.x,hero.y+2.4,hero.z);cam.lookAt(hero.x-Math.sin(yaw),hero.y+2.4-(pitch-.25),hero.z-Math.cos(yaw))}
+const view=[900,1500,2400][q],mata=[350,600,900][q];
+for(const c of chunks){const dd=Math.hypot(c.x-focus.x,c.z-focus.z),on=true,l=walk?(dd<250+q*120?0:dd<700?1:2):(q?0:1);
+c.lod.forEach((m,i)=>m.visible=on&&i==l);const trees=!lid.value&&(walk?dd<mata:dist<1800||q>0);for(const m of c.trees){m.visible=on&&trees&&m.userData.near==(walk&&dd<130+q*80);m.count=m.userData.n*[.3,.55,.8][q]|0}}
+R.forEach((r,n)=>{const p=V(r.x,r.z,r.h+60).project(cam),e=labels[n];e.style.display=!walk&&p.z<1?'':'none';e.style.left=(p.x+1)*innerWidth/2+'px';e.style.top=(1-p.y)*innerHeight/2+'px'});
+daylight(t);plaza(t);villages(t);nature(t);fire(t,.016);tide(t/1000);fog.near=walk?view*.35:dist*.8;fog.far=walk?view*1.6:dist+2800;physics(t);magia(t);otim(t);raios(t);veios(t);tec(t);ar(t);elev(t);nuvens(t);padrao(t);present(t)}catch(e){if(!parou){parou=true;falha("mapa",e)}}}
+// Proteção: identifica a parte com defeito sem derrubar o mapa
+function falha(nome,e){console.error('Falha em '+nome+': '+(e&&e.message)+'\n'+String(e&&e.stack).split('\n').slice(0,4).join('\n'))}
+function mod(nome,cria){try{let f=cria();return t=>{if(f)try{f(t)}catch(e){f=null;falha(nome,e)}}}catch(e){falha(nome,e);return()=>{}}}
