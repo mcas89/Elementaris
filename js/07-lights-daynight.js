@@ -20,7 +20,7 @@ let tick=0,waters=[],lastKids=-1,lx=1e9,lz=1e9,lsx=1e9,lsz=1e9,lsun=1e9,lq=-1;co
 ren.shadowMap.autoUpdate=false;
 function present(t){const c=walk?hero:focus;tick++;
 if(scene.children.length!==lastKids){lastKids=scene.children.length;waters=[];scene.traverse(m=>{if(!m.isMesh)return;if(m.material===wmat)waters.push(m);else if(m.material.isMeshLambertMaterial&&!m.userData.grass){m.receiveShadow=true;m.castShadow=!m.material.transparent}})}
-if(Math.hypot(c.x-lx,c.z-lz)>10||tick%120===1){lx=c.x;lz=c.z;const near6=LAMPS.slice().sort((a,b)=>Math.hypot(a[0]-c.x,a[2]-c.z)-Math.hypot(b[0]-c.x,b[2]-c.z));pool.forEach((l,i)=>{l.position.set(...near6[i]);l.intensity=.3+1.3*night})}
+if(Math.hypot(c.x-lx,c.z-lz)>10||tick%120===1){lx=c.x;lz=c.z;const near6=LAMPS.slice().sort((a,b)=>Math.hypot(a[0]-c.x,a[2]-c.z)-Math.hypot(b[0]-c.x,b[2]-c.z));pool.forEach((l,i)=>{const onL=q>0||i<2;l.visible=onL;if(onL){l.position.set(...near6[i]);l.intensity=.3+1.3*night}})}
 if(sun.castShadow!=(q>0))sun.castShadow=q>0;
 const sx=Math.round(focus.x),sz=Math.round(focus.z);sun.position.set(sx,focus.y,sz).addScaledVector(SUN.value,260);sun.target.position.set(sx,focus.y,sz);
 let L=0,best=1e9;for(const[x,z,l]of pts2){const e=Math.hypot(x-c.x,z-c.z);if(e<best){best=e;L=l}}

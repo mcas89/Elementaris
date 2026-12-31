@@ -51,13 +51,15 @@ function goTwister(){const o=twisters[0];o.state=1;o.time=0;o.dur=3;o.x=o.hx;o.z
 document.getElementById('tw').onclick=goTwister;
 const dust=cloud(260,0xb9b47a,.22),mist=cloud(240,0xeafaff,2.6);mist.material.opacity=.22;
 const bases=[[...toW(W,0,5),W.y]];
-let fxT=0;
-function nature(t){const s=t/1000,dt=Math.min(Math.max(s-fxT,0),.05);fxT=s;const c=walk?hero:focus;
+let fxT=0,fxTick=0;
+function nature(t){const s=t/1000,dt=Math.min(Math.max(s-fxT,0),.05);fxT=s;fxTick++;const c=walk?hero:focus;
 const a=.7+Math.sin(s*.031)*1.8+Math.sin(s*.011)*2,gust=Math.pow(Math.max(0,Math.sin(s*.37)*Math.sin(s*.13+1)),3)*2,high=1+sm((c.y-20)/60),pw=(.55+.25*Math.sin(s*.21)+gust)*high,dx=Math.cos(a),dz=Math.sin(a);
 breeze.uW.value=wt.value=s;breeze.uD.value.set(dx,dz,pw);
 const h=hero,near=walk&&Math.hypot(h.x-W.x,h.z-W.z)<30;uOpen.value+=((near?1:0)-uOpen.value)*dt*3;
-const share=[.4,.7,1][q];dust.visible=walk&&!inside;dust.geometry.setDrawRange(0,260*share|0);
-if(dust.visible){const p=dust.geometry.attributes.position;for(let i=0;i<260;i++){let x=p.getX(i)+dx*pw*(3+hash(i,1)*5)*dt,z=p.getZ(i)+dz*pw*(3+hash(i,2)*5)*dt;if(Math.abs(x-h.x)>30)x=h.x-Math.sign(x-h.x)*29*(Math.abs(x-h.x)<60)+(Math.abs(x-h.x)>=60)*(hash(i,3)*58-29);if(Math.abs(z-h.z)>30)z=h.z-Math.sign(z-h.z)*29*(Math.abs(z-h.z)<60)+(Math.abs(z-h.z)>=60)*(hash(i,4)*58-29);p.setXYZ(i,x,at(x,z)+.4+hash(i,5)*3*pw+Math.sin(s*2+i)*.4,z)}p.needsUpdate=true}
+const share=[.4,.7,1][q],doFx=q>0||(fxTick&1)===0;
+dust.visible=walk&&!inside;dust.geometry.setDrawRange(0,260*share|0);
+if(dust.visible&&doFx){const p=dust.geometry.attributes.position,dn=260*share|0;for(let i=0;i<dn;i++){let x=p.getX(i)+dx*pw*(3+hash(i,1)*5)*dt,z=p.getZ(i)+dz*pw*(3+hash(i,2)*5)*dt;if(Math.abs(x-h.x)>30)x=h.x-Math.sign(x-h.x)*29*(Math.abs(x-h.x)<60)+(Math.abs(x-h.x)>=60)*(hash(i,3)*58-29);if(Math.abs(z-h.z)>30)z=h.z-Math.sign(z-h.z)*29*(Math.abs(z-h.z)<60)+(Math.abs(z-h.z)>=60)*(hash(i,4)*58-29);p.setXYZ(i,x,at(x,z)+.4+hash(i,5)*3*pw+Math.sin(s*2+i)*.4,z)}p.needsUpdate=true}
 const spin=(o,x,y,z,k,speed,n)=>{const p=o.p.geometry.attributes.position;for(let i=0;i<n;i++){const u=(hash(i,o.i)+(o.t??s)*.22*speed)%1,r=(.4+u*u*3)*k*(.7+hash(i,3)*.6),g=i*2.4+(o.t??s)*speed*(5-u*2)+o.ph;p.setXYZ(i,x+Math.cos(g)*r+dx*u*u*2,y+u*10*k,z+Math.sin(g)*r+dz*u*u*2)}p.needsUpdate=true;o.p.geometry.setDrawRange(0,n*share|0);o.f.position.set(x,y,z);o.f.scale.setScalar(k);o.f.rotation.y=-(o.t??s)*4};
-uPx.value=ren.domElement.height/(2*Math.tan(cam.fov*Math.PI/360));for(const o of twisters)twisterStep(o,dt,c);
-const m=mist.geometry.attributes.position;for(let i=0;i<240;i++){const b=bases[0],u=(hash(i,2)+s*.3)%1;m.setXYZ(i,b[0]+(hash(i,3)-.5)*14+dx*u*3,b[2]+u*u*7,b[1]+(hash(i,4)-.5)*8+u*3)}m.needsUpdate=true;mist.geometry.setDrawRange(0,240*share|0)}
+uPx.value=ren.domElement.height/(2*Math.tan(cam.fov*Math.PI/360));if(doFx)for(const o of twisters)twisterStep(o,q>0?dt:dt*2,c);
+const b=bases[0];mist.visible=Math.hypot(c.x-b[0],c.z-b[1])<(walk?220:1400);
+if(mist.visible&&doFx){const m=mist.geometry.attributes.position,mn=240*share|0;for(let i=0;i<mn;i++){const u=(hash(i,2)+s*.3)%1;m.setXYZ(i,b[0]+(hash(i,3)-.5)*14+dx*u*3,b[2]+u*u*7,b[1]+(hash(i,4)-.5)*8+u*3)}m.needsUpdate=true;mist.geometry.setDrawRange(0,mn)}}

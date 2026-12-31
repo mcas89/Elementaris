@@ -25,6 +25,6 @@ if(!n){n=new THREE.MeshPhongMaterial({color:m.color,emissive:m.emissive&&m.emiss
 if(!n.userData.cr){n.userData.cr=1;n.onBeforeCompile=cristal;n.needsUpdate=true}o.material=n})}});
 // ===== OTIMIZAÇÃO: alcance dos efeitos, resolução dinâmica e qualidade inicial =====
 if(typeof navigator!=='undefined'&&(isMob||navigator.deviceMemory<=4||navigator.hardwareConcurrency<=2)){q=0;$('q').value='0'}
-const otim=mod('otimização',()=>{let n=0,t0=0;const minEsc=isMob?.6:.65;return t=>{globalThis.alcance=walk?[500,900,1600][q]:2500;n++;
+const otim=mod('otimização',()=>{let n=0,t0=0;const minEsc=isMob?.85:.9;return t=>{globalThis.alcance=walk?[360,850,1500][q]:2500;n++;
 if(t-t0>2000){const fps=n*1000/(t-t0);if(t0){if(fps<26&&escala>minEsc){escala=Math.max(minEsc,escala-.1);size()}else if(fps>52&&escala<1){escala=Math.min(1,escala+.1);size()}}t0=t;n=0}}});
 size();full();requestAnimationFrame(frame);

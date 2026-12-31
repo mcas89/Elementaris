@@ -45,7 +45,7 @@ function ui(){$('mode').textContent=walk?'Voltar à vista aérea':'Explorar a p�
 addEventListener('keydown',e=>{if(e.code=='KeyE'&&!e.repeat)use()});
 $('mode').onclick=()=>{sound();walk=!walk;if(walk){hero.set(clamp(focus.x,-990,990),0,clamp(focus.z,-990,990)+(Math.hypot(focus.x,focus.z)<40?60:0));pitch=.25}else{focus.copy(hero);dist=600;pitch=.9}ui()};
 $('top').onclick=full;$('iniciar').onclick=()=>{$('inicio').hidden=true;$('ctrl').hidden=false;$('iniciar').blur();$('mode').onclick()};$('q').onchange=e=>{q=+e.target.value;size()};
-let escala=1;function size(){ren.setPixelRatio(Math.min(devicePixelRatio,[1,1.5,2][q])*escala);ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+let escala=1;function size(){ren.setPixelRatio(Math.min(devicePixelRatio,[1.25,1.5,2][q])*escala);ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 addEventListener('resize',size);
 const el=ren.domElement;
 el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,move:e.clientX<innerWidth/2&&e.pointerType=='touch',btn:e.button})};
@@ -74,9 +74,9 @@ avatar.visible=walk;const D=walk?7:dist;
 cam.position.set(focus.x+Math.sin(yaw)*Math.cos(pitch)*D,focus.y+Math.sin(pitch)*D,focus.z+Math.cos(yaw)*Math.cos(pitch)*D);
 if(walk){cam.position.y=Math.max(cam.position.y,at(cam.position.x,cam.position.z)+2);for(const F of CAVES){const h=F.mound(...loc(F,cam.position.x,cam.position.z));if(h!==null)cam.position.y=Math.max(cam.position.y,h+2)}}cam.lookAt(focus);world(t);const nr=walk?.2:2;if(cam.near!=nr){cam.near=nr;cam.updateProjectionMatrix()}
 if(inside){avatar.visible=false;cam.position.set(hero.x,hero.y+2.4,hero.z);cam.lookAt(hero.x-Math.sin(yaw),hero.y+2.4-(pitch-.25),hero.z-Math.cos(yaw))}
-const view=[900,1500,2400][q],mata=[350,600,900][q],cutDist=view*1.6+220;
+const view=[900,1500,2400][q],mata=[200,480,820][q],cutDist=view*1.6+220,nearTree=q?110+q*60:60;
 for(const c of chunks){const dd=Math.hypot(c.x-focus.x,c.z-focus.z),on=!walk||dd<cutDist,l=walk?(dd<250+q*120?0:dd<700?1:2):(q?0:1);
-c.lod.forEach((m,i)=>m.visible=on&&i==l);const trees=!lid.value&&(walk?dd<mata:dist<1800||q>0);for(const m of c.trees){m.visible=on&&trees&&m.userData.near==(walk&&dd<130+q*80);m.count=m.userData.n*[.3,.55,.8][q]|0}}
+c.lod.forEach((m,i)=>m.visible=on&&i==l);const trees=!lid.value&&(walk?dd<mata:dist<1800||q>0);for(const m of c.trees){m.visible=on&&trees&&m.userData.near==(walk&&dd<nearTree);m.count=m.userData.n*[.3,.55,.8][q]|0}}
 R.forEach((r,n)=>{const p=V(r.x,r.z,r.h+60).project(cam),e=labels[n];e.style.display=!walk&&p.z<1?'':'none';e.style.left=(p.x+1)*innerWidth/2+'px';e.style.top=(1-p.y)*innerHeight/2+'px'});
 daylight(t);plaza(t);villages(t);nature(t);fire(t,.016);tide(t/1000);fog.near=walk?view*.35:dist*.8;fog.far=walk?view*1.6:dist+2800;physics(t);magia(t);otim(t);raios(t);veios(t);tec(t);ar(t);elev(t);nuvens(t);padrao(t);present(t)}catch(e){if(!parou){parou=true;falha("mapa",e)}}}
 // Proteção: identifica a parte com defeito sem derrubar o mapa

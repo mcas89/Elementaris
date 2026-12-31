@@ -16,7 +16,7 @@ const h=p&&q?mix(y[i-p]+1,y[i+q]+1,p/(p+q)):mix(y[p?i-p:i+q]+1,at(x,z),sm(((p||q
 for(const[x,z,h]of todo)stamp(x,z,w/2+14,(k,d)=>{if(wet[k]&&d>7)return;H[k]=mix(H[k],h,sm(1-(d-w/2-2)/12));if(d<w/2+2){RD[k]=1;paint(k,road,1)}})}}
 // ===== CENA =====
 const isMob=typeof navigator!=='undefined'&&((typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches)||/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent||''));
-const ren=new THREE.WebGLRenderer({antialias:!isMob,powerPreference:isMob?'low-power':'default'});document.body.prepend(ren.domElement);
+const ren=new THREE.WebGLRenderer({antialias:!isMob,powerPreference:'high-performance'});document.body.prepend(ren.domElement);
 const hemi=new THREE.HemisphereLight(0xdcecff,0x4a4232,.75),scene=new THREE.Scene();scene.background=new THREE.Color(0x8fb4c9);
 const cam=new THREE.PerspectiveCamera(55,1,1,14000),fog=new THREE.Fog(0x8fb4c9,200,900);
 scene.add(hemi);const sun=new THREE.DirectionalLight(0xffe2b5,.8);sun.position.set(-1,1.3,.5);scene.add(sun);

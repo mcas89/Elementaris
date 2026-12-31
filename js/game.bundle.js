@@ -110,7 +110,7 @@ const h=p&&q?mix(y[i-p]+1,y[i+q]+1,p/(p+q)):mix(y[p?i-p:i+q]+1,at(x,z),sm(((p||q
 for(const[x,z,h]of todo)stamp(x,z,w/2+14,(k,d)=>{if(wet[k]&&d>7)return;H[k]=mix(H[k],h,sm(1-(d-w/2-2)/12));if(d<w/2+2){RD[k]=1;paint(k,road,1)}})}}
 // ===== CENA =====
 const isMob=typeof navigator!=='undefined'&&((typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches)||/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent||''));
-const ren=new THREE.WebGLRenderer({antialias:!isMob,powerPreference:isMob?'low-power':'default'});document.body.prepend(ren.domElement);
+const ren=new THREE.WebGLRenderer({antialias:!isMob,powerPreference:'high-performance'});document.body.prepend(ren.domElement);
 const hemi=new THREE.HemisphereLight(0xdcecff,0x4a4232,.75),scene=new THREE.Scene();scene.background=new THREE.Color(0x8fb4c9);
 const cam=new THREE.PerspectiveCamera(55,1,1,14000),fog=new THREE.Fog(0x8fb4c9,200,900);
 scene.add(hemi);const sun=new THREE.DirectionalLight(0xffe2b5,.8);sun.position.set(-1,1.3,.5);scene.add(sun);
@@ -610,7 +610,7 @@ let tick=0,waters=[],lastKids=-1,lx=1e9,lz=1e9,lsx=1e9,lsz=1e9,lsun=1e9,lq=-1;co
 ren.shadowMap.autoUpdate=false;
 function present(t){const c=walk?hero:focus;tick++;
 if(scene.children.length!==lastKids){lastKids=scene.children.length;waters=[];scene.traverse(m=>{if(!m.isMesh)return;if(m.material===wmat)waters.push(m);else if(m.material.isMeshLambertMaterial&&!m.userData.grass){m.receiveShadow=true;m.castShadow=!m.material.transparent}})}
-if(Math.hypot(c.x-lx,c.z-lz)>10||tick%120===1){lx=c.x;lz=c.z;const near6=LAMPS.slice().sort((a,b)=>Math.hypot(a[0]-c.x,a[2]-c.z)-Math.hypot(b[0]-c.x,b[2]-c.z));pool.forEach((l,i)=>{l.position.set(...near6[i]);l.intensity=.3+1.3*night})}
+if(Math.hypot(c.x-lx,c.z-lz)>10||tick%120===1){lx=c.x;lz=c.z;const near6=LAMPS.slice().sort((a,b)=>Math.hypot(a[0]-c.x,a[2]-c.z)-Math.hypot(b[0]-c.x,b[2]-c.z));pool.forEach((l,i)=>{const onL=q>0||i<2;l.visible=onL;if(onL){l.position.set(...near6[i]);l.intensity=.3+1.3*night}})}
 if(sun.castShadow!=(q>0))sun.castShadow=q>0;
 const sx=Math.round(focus.x),sz=Math.round(focus.z);sun.position.set(sx,focus.y,sz).addScaledVector(SUN.value,260);sun.target.position.set(sx,focus.y,sz);
 let L=0,best=1e9;for(const[x,z,l]of pts2){const e=Math.hypot(x-c.x,z-c.z);if(e<best){best=e;L=l}}
@@ -687,16 +687,18 @@ function goTwister(){const o=twisters[0];o.state=1;o.time=0;o.dur=3;o.x=o.hx;o.z
 document.getElementById('tw').onclick=goTwister;
 const dust=cloud(260,0xb9b47a,.22),mist=cloud(240,0xeafaff,2.6);mist.material.opacity=.22;
 const bases=[[...toW(W,0,5),W.y]];
-let fxT=0;
-function nature(t){const s=t/1000,dt=Math.min(Math.max(s-fxT,0),.05);fxT=s;const c=walk?hero:focus;
+let fxT=0,fxTick=0;
+function nature(t){const s=t/1000,dt=Math.min(Math.max(s-fxT,0),.05);fxT=s;fxTick++;const c=walk?hero:focus;
 const a=.7+Math.sin(s*.031)*1.8+Math.sin(s*.011)*2,gust=Math.pow(Math.max(0,Math.sin(s*.37)*Math.sin(s*.13+1)),3)*2,high=1+sm((c.y-20)/60),pw=(.55+.25*Math.sin(s*.21)+gust)*high,dx=Math.cos(a),dz=Math.sin(a);
 breeze.uW.value=wt.value=s;breeze.uD.value.set(dx,dz,pw);
 const h=hero,near=walk&&Math.hypot(h.x-W.x,h.z-W.z)<30;uOpen.value+=((near?1:0)-uOpen.value)*dt*3;
-const share=[.4,.7,1][q];dust.visible=walk&&!inside;dust.geometry.setDrawRange(0,260*share|0);
-if(dust.visible){const p=dust.geometry.attributes.position;for(let i=0;i<260;i++){let x=p.getX(i)+dx*pw*(3+hash(i,1)*5)*dt,z=p.getZ(i)+dz*pw*(3+hash(i,2)*5)*dt;if(Math.abs(x-h.x)>30)x=h.x-Math.sign(x-h.x)*29*(Math.abs(x-h.x)<60)+(Math.abs(x-h.x)>=60)*(hash(i,3)*58-29);if(Math.abs(z-h.z)>30)z=h.z-Math.sign(z-h.z)*29*(Math.abs(z-h.z)<60)+(Math.abs(z-h.z)>=60)*(hash(i,4)*58-29);p.setXYZ(i,x,at(x,z)+.4+hash(i,5)*3*pw+Math.sin(s*2+i)*.4,z)}p.needsUpdate=true}
+const share=[.4,.7,1][q],doFx=q>0||(fxTick&1)===0;
+dust.visible=walk&&!inside;dust.geometry.setDrawRange(0,260*share|0);
+if(dust.visible&&doFx){const p=dust.geometry.attributes.position,dn=260*share|0;for(let i=0;i<dn;i++){let x=p.getX(i)+dx*pw*(3+hash(i,1)*5)*dt,z=p.getZ(i)+dz*pw*(3+hash(i,2)*5)*dt;if(Math.abs(x-h.x)>30)x=h.x-Math.sign(x-h.x)*29*(Math.abs(x-h.x)<60)+(Math.abs(x-h.x)>=60)*(hash(i,3)*58-29);if(Math.abs(z-h.z)>30)z=h.z-Math.sign(z-h.z)*29*(Math.abs(z-h.z)<60)+(Math.abs(z-h.z)>=60)*(hash(i,4)*58-29);p.setXYZ(i,x,at(x,z)+.4+hash(i,5)*3*pw+Math.sin(s*2+i)*.4,z)}p.needsUpdate=true}
 const spin=(o,x,y,z,k,speed,n)=>{const p=o.p.geometry.attributes.position;for(let i=0;i<n;i++){const u=(hash(i,o.i)+(o.t??s)*.22*speed)%1,r=(.4+u*u*3)*k*(.7+hash(i,3)*.6),g=i*2.4+(o.t??s)*speed*(5-u*2)+o.ph;p.setXYZ(i,x+Math.cos(g)*r+dx*u*u*2,y+u*10*k,z+Math.sin(g)*r+dz*u*u*2)}p.needsUpdate=true;o.p.geometry.setDrawRange(0,n*share|0);o.f.position.set(x,y,z);o.f.scale.setScalar(k);o.f.rotation.y=-(o.t??s)*4};
-uPx.value=ren.domElement.height/(2*Math.tan(cam.fov*Math.PI/360));for(const o of twisters)twisterStep(o,dt,c);
-const m=mist.geometry.attributes.position;for(let i=0;i<240;i++){const b=bases[0],u=(hash(i,2)+s*.3)%1;m.setXYZ(i,b[0]+(hash(i,3)-.5)*14+dx*u*3,b[2]+u*u*7,b[1]+(hash(i,4)-.5)*8+u*3)}m.needsUpdate=true;mist.geometry.setDrawRange(0,240*share|0)}
+uPx.value=ren.domElement.height/(2*Math.tan(cam.fov*Math.PI/360));if(doFx)for(const o of twisters)twisterStep(o,q>0?dt:dt*2,c);
+const b=bases[0];mist.visible=Math.hypot(c.x-b[0],c.z-b[1])<(walk?220:1400);
+if(mist.visible&&doFx){const m=mist.geometry.attributes.position,mn=240*share|0;for(let i=0;i<mn;i++){const u=(hash(i,2)+s*.3)%1;m.setXYZ(i,b[0]+(hash(i,3)-.5)*14+dx*u*3,b[2]+u*u*7,b[1]+(hash(i,4)-.5)*8+u*3)}m.needsUpdate=true;mist.geometry.setDrawRange(0,mn)}}
 
 // ========== 09-fire-village.js ==========
 // ===== Vila das Chamas, fonte e ranhuras =====
@@ -1105,7 +1107,7 @@ function ui(){$('mode').textContent=walk?'Voltar à vista aérea':'Explorar a p�
 addEventListener('keydown',e=>{if(e.code=='KeyE'&&!e.repeat)use()});
 $('mode').onclick=()=>{sound();walk=!walk;if(walk){hero.set(clamp(focus.x,-990,990),0,clamp(focus.z,-990,990)+(Math.hypot(focus.x,focus.z)<40?60:0));pitch=.25}else{focus.copy(hero);dist=600;pitch=.9}ui()};
 $('top').onclick=full;$('iniciar').onclick=()=>{$('inicio').hidden=true;$('ctrl').hidden=false;$('iniciar').blur();$('mode').onclick()};$('q').onchange=e=>{q=+e.target.value;size()};
-let escala=1;function size(){ren.setPixelRatio(Math.min(devicePixelRatio,[1,1.5,2][q])*escala);ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+let escala=1;function size(){ren.setPixelRatio(Math.min(devicePixelRatio,[1.25,1.5,2][q])*escala);ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 addEventListener('resize',size);
 const el=ren.domElement;
 el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,move:e.clientX<innerWidth/2&&e.pointerType=='touch',btn:e.button})};
@@ -1134,9 +1136,9 @@ avatar.visible=walk;const D=walk?7:dist;
 cam.position.set(focus.x+Math.sin(yaw)*Math.cos(pitch)*D,focus.y+Math.sin(pitch)*D,focus.z+Math.cos(yaw)*Math.cos(pitch)*D);
 if(walk){cam.position.y=Math.max(cam.position.y,at(cam.position.x,cam.position.z)+2);for(const F of CAVES){const h=F.mound(...loc(F,cam.position.x,cam.position.z));if(h!==null)cam.position.y=Math.max(cam.position.y,h+2)}}cam.lookAt(focus);world(t);const nr=walk?.2:2;if(cam.near!=nr){cam.near=nr;cam.updateProjectionMatrix()}
 if(inside){avatar.visible=false;cam.position.set(hero.x,hero.y+2.4,hero.z);cam.lookAt(hero.x-Math.sin(yaw),hero.y+2.4-(pitch-.25),hero.z-Math.cos(yaw))}
-const view=[900,1500,2400][q],mata=[350,600,900][q],cutDist=view*1.6+220;
+const view=[900,1500,2400][q],mata=[200,480,820][q],cutDist=view*1.6+220,nearTree=q?110+q*60:60;
 for(const c of chunks){const dd=Math.hypot(c.x-focus.x,c.z-focus.z),on=!walk||dd<cutDist,l=walk?(dd<250+q*120?0:dd<700?1:2):(q?0:1);
-c.lod.forEach((m,i)=>m.visible=on&&i==l);const trees=!lid.value&&(walk?dd<mata:dist<1800||q>0);for(const m of c.trees){m.visible=on&&trees&&m.userData.near==(walk&&dd<130+q*80);m.count=m.userData.n*[.3,.55,.8][q]|0}}
+c.lod.forEach((m,i)=>m.visible=on&&i==l);const trees=!lid.value&&(walk?dd<mata:dist<1800||q>0);for(const m of c.trees){m.visible=on&&trees&&m.userData.near==(walk&&dd<nearTree);m.count=m.userData.n*[.3,.55,.8][q]|0}}
 R.forEach((r,n)=>{const p=V(r.x,r.z,r.h+60).project(cam),e=labels[n];e.style.display=!walk&&p.z<1?'':'none';e.style.left=(p.x+1)*innerWidth/2+'px';e.style.top=(1-p.y)*innerHeight/2+'px'});
 daylight(t);plaza(t);villages(t);nature(t);fire(t,.016);tide(t/1000);fog.near=walk?view*.35:dist*.8;fog.far=walk?view*1.6:dist+2800;physics(t);magia(t);otim(t);raios(t);veios(t);tec(t);ar(t);elev(t);nuvens(t);padrao(t);present(t)}catch(e){if(!parou){parou=true;falha("mapa",e)}}}
 // Proteção: identifica a parte com defeito sem derrubar o mapa
@@ -1524,6 +1526,6 @@ if(!n){n=new THREE.MeshPhongMaterial({color:m.color,emissive:m.emissive&&m.emiss
 if(!n.userData.cr){n.userData.cr=1;n.onBeforeCompile=cristal;n.needsUpdate=true}o.material=n})}});
 // ===== OTIMIZAÇÃO: alcance dos efeitos, resolução dinâmica e qualidade inicial =====
 if(typeof navigator!=='undefined'&&(isMob||navigator.deviceMemory<=4||navigator.hardwareConcurrency<=2)){q=0;$('q').value='0'}
-const otim=mod('otimização',()=>{let n=0,t0=0;const minEsc=isMob?.6:.65;return t=>{globalThis.alcance=walk?[500,900,1600][q]:2500;n++;
+const otim=mod('otimização',()=>{let n=0,t0=0;const minEsc=isMob?.85:.9;return t=>{globalThis.alcance=walk?[360,850,1500][q]:2500;n++;
 if(t-t0>2000){const fps=n*1000/(t-t0);if(t0){if(fps<26&&escala>minEsc){escala=Math.max(minEsc,escala-.1);size()}else if(fps>52&&escala<1){escala=Math.min(1,escala+.1);size()}}t0=t;n=0}}});
 size();full();requestAnimationFrame(frame);
