@@ -382,7 +382,7 @@ let night=0,glows;const lamp=new THREE.PointLight(0xffd9a0,0,32);scene.add(lamp)
 let ac,vol,inside=null,near=null;
 function sound(){if(ac)return;const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();const b=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;const s=ac.createBufferSource(),f=ac.createBiquadFilter();vol=ac.createGain();vol.gain.value=0;f.frequency.value=900;s.buffer=b;s.loop=true;s.connect(f);f.connect(vol);vol.connect(ac.destination);s.start()}
 // Movimento com colisões e pisos
-function move(f,s,dt){const close=frames.filter(F=>Math.hypot(F.x-hero.x,F.z-hero.z)<80),v=(keys.ShiftLeft||keys.ShiftRight||correr?(inside?6:12):4)*dt,c=Math.cos(yaw),n=Math.sin(yaw),dx=(-n*f+c*s)*v*(swim?.5:1),dz=(-c*f-n*s)*v*(swim?.5:1),steps=Math.ceil(Math.hypot(dx,dz)/.4)||1;
+function move(f,s,dt){const close=frames.filter(F=>Math.hypot(F.x-hero.x,F.z-hero.z)<80),v=(rollT>0?(inside?3.5:4.5):keys.ShiftLeft||keys.ShiftRight||correr?(inside?6:12):4)*dt,c=Math.cos(yaw),n=Math.sin(yaw),dx=(-n*f+c*s)*v*(swim?.5:1),dz=(-c*f-n*s)*v*(swim?.5:1),steps=Math.ceil(Math.hypot(dx,dz)/.4)||1;
 let ground=null;for(let k=0;k<steps;k++){let x=clamp(hero.x+dx/steps,-998,998),z=clamp(hero.z+dz/steps,-998,998);
 for(const[a,b,r]of solid){const e=Math.hypot(x-a,z-b);if(e<r&&e>0){x=a+(x-a)/e*r;z=b+(z-b)/e*r}}
 for(const F of close)for(const w of F.walls){if(!w.on||hero.y+1.7<w.y0||hero.y+.6>w.y1)continue;let[a,b]=loc(F,x,z);const px=w.hw+.5-Math.abs(a-w.x),pz=w.hd+.5-Math.abs(b-w.z);if(px>0&&pz>0){if(px<pz)a+=a<w.x?-px:px;else b+=b<w.z?-pz:pz;[x,z]=toW(F,a,b)}}
@@ -1068,25 +1068,26 @@ const mixer=new THREE.AnimationMixer(avatar),acts={};
 for(const n in C.clips){const len=C.clips[n],isIdle=n=='idle',times=isIdle?Float32Array.from([0,1]):Float32Array.from({length:len},(_,i)=>i/24),q=get(n+'q',Int16Array),p=get(n+'p',Float32Array),tr=[];
 C.bones.forEach((b,k)=>{const o=k*len*4,d=isIdle?[q[o],q[o+1],q[o+2],q[o+3],q[o],q[o+1],q[o+2],q[o+3]]:q.subarray(o,o+len*4);tr.push(new THREE.QuaternionKeyframeTrack('b'+k+'.quaternion',times,Float32Array.from(d,v=>v/32767)))});
 C.mov.forEach((k,m)=>{const o=m*len*3,d=isIdle?[p[o],p[o+1],p[o+2],p[o],p[o+1],p[o+2]]:p.slice(o,o+len*3);tr.push(new THREE.VectorKeyframeTrack('b'+k+'.position',times,Float32Array.from(d)))});
-const a=acts[n]=mixer.clipAction(new THREE.AnimationClip(n,-1,tr));if(n=='jump'||n=='land'||n=='cast'){a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true}}
+const a=acts[n]=mixer.clipAction(new THREE.AnimationClip(n,-1,tr));if(n=='jump'||n=='land'||n=='cast'||n=='dive'){a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true}}
 let cur=null;function play(n){if(cur===n)return;const a=acts[n].reset().play();if(cur)a.crossFadeFrom(acts[cur],.18,false);cur=n}
 play('idle');return{play,acts,mixer,rig,get cur(){return cur}}})();
 // ===== FÍSICA E ESTADOS DO PERSONAGEM =====
-let landT=0,castT=0,correr=false,face=Math.PI,lastX=0,lastZ=0,wasJump=false,wasCast=false;
-function jump(){if(!walk||noAr||swim)return;noAr=true;vy=8;castT=0}
-function cast(){if(!walk||noAr||swim)return;castT=2.2;anim.acts.cast.timeScale=2}
+let landT=0,castT=0,rollT=0,correr=false,face=Math.PI,lastX=0,lastZ=0,wasJump=false,wasCast=false,wasRoll=false;
+function jump(){if(!walk||noAr||swim||rollT>0)return;noAr=true;vy=8;castT=0}
+function cast(){if(!walk||noAr||swim||rollT>0)return;castT=2.2;anim.acts.cast.timeScale=2}
+function roll(){if(!walk||noAr||swim||rollT>0)return;rollT=1.25;castT=0;landT=0;if(anim.acts.dive)anim.acts.dive.timeScale=2}
 function heroStep(dt){if(!(dt>0))return;
-const j=!!keys.Space,m=!!keys.KeyF;if(j&&!wasJump)jump();if(m&&!wasCast)cast();wasJump=j;wasCast=m;
+const j=!!keys.Space,m=!!keys.KeyF,r=!!keys.KeyC;if(j&&!wasJump)jump();if(m&&!wasCast)cast();if(r&&!wasRoll)roll();wasJump=j;wasCast=m;wasRoll=r;
 const dx=hero.x-lastX,dz=hero.z-lastZ,d=Math.hypot(dx,dz),sp=d<3?d/dt:0;lastX=hero.x;lastZ=hero.z;
-if(sp>.3){const a=Math.atan2(dx,dz);face+=Math.atan2(Math.sin(a-face),Math.cos(a-face))*Math.min(1,dt*12);castT=0;landT=0}
-landT-=dt;castT-=dt;
-let n='idle';if(swim)n='swim';else if(noAr)n='jump';else if(sp>6)n='run';else if(sp>.3)n='walk';else if(castT>0)n='cast';else if(landT>0)n='land';
+if(sp>.3&&rollT<=0){const a=Math.atan2(dx,dz);face+=Math.atan2(Math.sin(a-face),Math.cos(a-face))*Math.min(1,dt*12);castT=0;landT=0}
+landT-=dt;castT-=dt;rollT-=dt;
+let n='idle';if(swim)n='swim';else if(noAr)n='jump';else if(rollT>0&&anim.acts.dive)n='dive';else if(sp>6)n='run';else if(sp>.3)n='walk';else if(castT>0)n='cast';else if(landT>0)n='land';
 anim.play(n);anim.acts.walk.timeScale=clamp(sp/1.3,.8,2.6);anim.acts.run.timeScale=clamp(sp/5.5,.8,1.7);anim.acts.swim.timeScale=sp>.3?1:.45;
 anim.rig.position.y=swim?.8:n=='idle'?Math.sin(performance.now()/650)*.008:0;
 anim.mixer.update(dt);avatar.position.copy(hero);avatar.rotation.y=face}
 
 function full(){walk=false;focus.set(0,0,0);yaw=0;pitch=1.15;dist=1100/(Math.tan(.48)*Math.min(1,innerWidth/innerHeight));ui()}
-function ui(){$('mode').textContent=walk?'Voltar à vista aérea':'Explorar a pé';$('info').textContent=walk?'Toque: arraste à esquerda para andar e à direita para olhar. Teclado: WASD, Shift, Espaço (pular), F (magia), E (interagir).':'ELEMENTARIS, 2 × 2 km. Arraste para mover, use dois dedos (ou a roda) para zoom e giro.';scene.fog=fog}
+function ui(){$('mode').textContent=walk?'Voltar à vista aérea':'Explorar a pé';$('info').textContent=walk?'Toque: arraste à esquerda para andar e à direita para olhar. Teclado: WASD, Shift, Espaço (pular), C (rolar), F (magia), E (interagir).':'ELEMENTARIS, 2 × 2 km. Arraste para mover, use dois dedos (ou a roda) para zoom e giro.';scene.fog=fog}
 addEventListener('keydown',e=>{if(e.code=='KeyE'&&!e.repeat)use()});
 $('mode').onclick=()=>{sound();walk=!walk;if(walk){hero.set(clamp(focus.x,-990,990),0,clamp(focus.z,-990,990)+(Math.hypot(focus.x,focus.z)<40?60:0));pitch=.25}else{focus.copy(hero);dist=600;pitch=.9}ui()};
 $('top').onclick=full;$('iniciar').onclick=()=>{$('inicio').hidden=true;$('ctrl').hidden=false;$('iniciar').blur();$('mode').onclick()};$('q').onchange=e=>{q=+e.target.value;size()};
@@ -1107,12 +1108,13 @@ el.onwheel=e=>{if(!walk)dist=clamp(dist*(e.deltaY>0?1.12:.89),80,6000)};el.oncon
 const alias={ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD'};
 onkeydown=e=>{keys[alias[e.code]||e.code]=1;if(e.code=='Space'||alias[e.code])e.preventDefault()};onkeyup=e=>keys[alias[e.code]||e.code]=0;onblur=()=>{for(const k in keys)keys[k]=0};
 const press=(id,fn)=>$(id).onpointerdown=e=>{e.preventDefault();fn()};
-press('bPular',jump);press('bMagia',cast);press('act',use);press('bCorrer',()=>{correr=!correr;$('bCorrer').setAttribute('aria-pressed',correr)});
+press('bRolar',roll);press('bPular',jump);press('bMagia',cast);press('act',use);press('bCorrer',()=>{correr=!correr;$('bCorrer').setAttribute('aria-pressed',correr)});
 const labels=R.map((r,n)=>{const e=document.createElement('div');e.className='l';e.textContent=r.n;e.style.borderColor=['#e5c56d','#48b6f0','#d8f0e8','#ff7a35','#b98cff'][n];document.body.appendChild(e);return e});
 let last=0;
 let parou=false;function frame(t){requestAnimationFrame(frame);try{const dt=Math.min((t-last)/1000,.05);last=t;
 if(walk){let f=(keys.KeyW||0)-(keys.KeyS||0),s=(keys.KeyD||0)-(keys.KeyA||0);
 for(const p of pts.values())if(p.move){s=clamp((p.x-p.sx)/50,-1,1);f=clamp((p.sy-p.y)/50,-1,1)}
+if(rollT>0){f=-Math.cos(face-yaw);s=Math.sin(face-yaw)}
 move(f,s,dt);heroStep(dt);focus.set(hero.x,hero.y+1.6,hero.z)}else focus.y=at(focus.x,focus.z);
 avatar.visible=walk;const D=walk?7:dist;
 cam.position.set(focus.x+Math.sin(yaw)*Math.cos(pitch)*D,focus.y+Math.sin(pitch)*D,focus.z+Math.cos(yaw)*Math.cos(pitch)*D);
