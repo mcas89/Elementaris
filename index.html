@@ -21,7 +21,7 @@
 <script src="js/00-errors.js"></script>
 <script>
 // Inicia o download do heroData em paralelo com o Three.js para acelerar no celular
-window.__heroDataPromise = fetch('data/heroData.json').then(function (r) {
+window.__heroDataPromise = fetch('data/heroData.json?v=2').then(function (r) {
   if (!r.ok) throw new Error('HTTP ' + r.status + ' ao carregar data/heroData.json');
   return r.text();
 });
@@ -42,7 +42,7 @@ window.__heroDataPromise = fetch('data/heroData.json').then(function (r) {
   }
   await new Promise((resolve, reject) => {
     const s = document.createElement('script');
-    s.src = 'js/game.bundle.js';
+    s.src = 'js/game.bundle.js?v=2';
     s.onload = resolve;
     s.onerror = () => reject(new Error('Falha ao carregar js/game.bundle.js'));
     document.body.appendChild(s);
