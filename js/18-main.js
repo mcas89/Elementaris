@@ -15,8 +15,8 @@ sh.fragmentShader='varying vec3 vP;\n'+sh.fragmentShader.replace('#include <dith
 float fr=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);vec3 q=vP*4./max(1.,length(vP));
 float veio=sin(q.x*3.+sin(q.y*2.))*sin(q.y*4.+q.z*3.);
 gl_FragColor.rgb=gl_FragColor.rgb*(.82+.18*veio)+(diffuse*.6+.25)*fr+pow(max(veio,0.),14.)*.35;gl_FragColor.a=mix(gl_FragColor.a,1.,fr);`)};
-const novos=new Map();let prox=0;
-return t=>{if(t<prox)return;prox=t+(isMob?15000:6000);scene.traverse(o=>{const m=o.material;if(!o.isMesh||!m||m.isShaderMaterial||!m.color)return;
+const novos=new Map();let lastP=-1;
+return ()=>{if(scene.children.length===lastP)return;lastP=scene.children.length;scene.traverse(o=>{const m=o.material;if(!o.isMesh||!m||m.isShaderMaterial||!m.color)return;
 if(m.isMeshLambertMaterial&&m.color.getHex()==0x2f87ad){o.material=agua;return}
 const gema=o.geometry.type=='OctahedronGeometry',vidro=m.isMeshPhongMaterial&&m.flatShading&&m.transparent;
 if(!(gema||vidro)||m.userData.cr)return;

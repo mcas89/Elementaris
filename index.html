@@ -198,7 +198,7 @@ window.__heroDataPromise = fetch('data/heroData.json?v=2').then(function (r) {
   }
   await new Promise((resolve, reject) => {
     const s = document.createElement('script');
-    s.src = 'js/game.bundle.js?v=3';
+    s.src = 'js/game.bundle.js?v=4';
     s.onload = resolve;
     s.onerror = () => reject(new Error('Falha ao carregar js/game.bundle.js'));
     document.body.appendChild(s);

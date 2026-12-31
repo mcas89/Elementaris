@@ -74,8 +74,8 @@ avatar.visible=walk;const D=walk?7:dist;
 cam.position.set(focus.x+Math.sin(yaw)*Math.cos(pitch)*D,focus.y+Math.sin(pitch)*D,focus.z+Math.cos(yaw)*Math.cos(pitch)*D);
 if(walk){cam.position.y=Math.max(cam.position.y,at(cam.position.x,cam.position.z)+2);for(const F of CAVES){const h=F.mound(...loc(F,cam.position.x,cam.position.z));if(h!==null)cam.position.y=Math.max(cam.position.y,h+2)}}cam.lookAt(focus);world(t);const nr=walk?.2:2;if(cam.near!=nr){cam.near=nr;cam.updateProjectionMatrix()}
 if(inside){avatar.visible=false;cam.position.set(hero.x,hero.y+2.4,hero.z);cam.lookAt(hero.x-Math.sin(yaw),hero.y+2.4-(pitch-.25),hero.z-Math.cos(yaw))}
-const view=[900,1500,2400][q],mata=[350,600,900][q];
-for(const c of chunks){const dd=Math.hypot(c.x-focus.x,c.z-focus.z),on=true,l=walk?(dd<250+q*120?0:dd<700?1:2):(q?0:1);
+const view=[900,1500,2400][q],mata=[350,600,900][q],cutDist=view*1.6+220;
+for(const c of chunks){const dd=Math.hypot(c.x-focus.x,c.z-focus.z),on=!walk||dd<cutDist,l=walk?(dd<250+q*120?0:dd<700?1:2):(q?0:1);
 c.lod.forEach((m,i)=>m.visible=on&&i==l);const trees=!lid.value&&(walk?dd<mata:dist<1800||q>0);for(const m of c.trees){m.visible=on&&trees&&m.userData.near==(walk&&dd<130+q*80);m.count=m.userData.n*[.3,.55,.8][q]|0}}
 R.forEach((r,n)=>{const p=V(r.x,r.z,r.h+60).project(cam),e=labels[n];e.style.display=!walk&&p.z<1?'':'none';e.style.left=(p.x+1)*innerWidth/2+'px';e.style.top=(1-p.y)*innerHeight/2+'px'});
 daylight(t);plaza(t);villages(t);nature(t);fire(t,.016);tide(t/1000);fog.near=walk?view*.35:dist*.8;fog.far=walk?view*1.6:dist+2800;physics(t);magia(t);otim(t);raios(t);veios(t);tec(t);ar(t);elev(t);nuvens(t);padrao(t);present(t)}catch(e){if(!parou){parou=true;falha("mapa",e)}}}

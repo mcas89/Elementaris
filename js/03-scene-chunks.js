@@ -34,10 +34,11 @@ float hs(vec3 p){p=fract(p*.3183+.1)*17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z))
 float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
 `+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
 float nr=1.-smoothstep(60.,350.,length(vWp-cameraPosition));
-float t=.76+.28*ns(vWp*.045)+.2*ns(vWp*.3)+(ns(vWp*2.2)-.5)*.35*nr;
+float t=.76+.28*ns(vWp*.045)+.2*ns(vWp*.3);
+if(nr>.01)t+=(ns(vWp*2.2)-.5)*.35*nr;
 if(uK<.5){float rk=1.-smoothstep(.6,.85,abs(vUp));t*=1.-rk*.28*step(.5,fract(vWp.y*.22+ns(vWp*.08)*2.));}
-else if(uK<1.5){vec2 b=vec2((vWp.x*.8+vWp.z*.6)*.9,vWp.y*1.7);b.x+=.5*mod(floor(b.y),2.);t*=1.-max(step(.92,fract(b.x)),step(.86,fract(b.y)))*.35*nr;}
-else if(uK<2.5){t*=1.-step(.9,fract((vWp.x+vWp.z)*2.))*.3*nr;t*=.9+.2*ns(vWp*vec3(.6,7.,.6));}
+else if(uK<1.5){if(nr>.01){vec2 b=vec2((vWp.x*.8+vWp.z*.6)*.9,vWp.y*1.7);b.x+=.5*mod(floor(b.y),2.);t*=1.-max(step(.92,fract(b.x)),step(.86,fract(b.y)))*.35*nr;}}
+else if(uK<2.5){if(nr>.01)t*=1.-step(.9,fract((vWp.x+vWp.z)*2.))*.3*nr;t*=.9+.2*ns(vWp*vec3(.6,7.,.6));}
 diffuseColor.rgb*=t;
 if(uK<-.5){vec2 c2=(vWp.xz+660.)/400.;if(c2.x>0.&&c2.x<1.&&c2.y>0.&&c2.y<1.&&texture2D(uCut2,c2).r>.5)discard;vec2 cu=(vWp.xz-300.)/700.;if(cu.x>0.&&cu.x<1.&&cu.y>0.&&cu.y<1.&&texture2D(uCut,cu).r>.5)discard;vec3 c0=diffuseColor.rgb;
 float rk=smoothstep(.12,.34,1.-abs(normalize(vN).y))*(1.-vRd);
@@ -50,10 +51,11 @@ vec2 p=vWp.xz*1.1;p.x+=.5*mod(floor(p.y),2.);vec2 f=abs(fract(p)-.5);
 float joint=smoothstep(.36,.48,max(f.x,f.y))*nr;
 c0=mix(c0,c0*(.8+.45*hs(vec3(floor(p),1.)))*(1.-.45*joint),smoothstep(.4,.8,vRd));
 diffuseColor.rgb=c0;}
-// mapa de normais procedural
-vec3 q=vWp*(uK<.5?.9:uK<1.5?1.7:uK<2.5?3.:2.);float a0=ns(q);vec3 gr=vec3(ns(q+vec3(.15,0,0)),ns(q+vec3(0,.15,0)),ns(q+vec3(0,0,.15)))-a0;
-vec3 n0=normalize(vN),n2=normalize(n0-(gr-n0*dot(gr,n0))*4.),sd=uSun;
-diffuseColor.rgb*=clamp(1.+(dot(n2,sd)-dot(n0,sd))*1.1*nr,.55,1.45);`).replace('#include <fog_fragment>',`float ro=clamp((uK<.5?.93:uK<1.5?.8:uK<2.5?.55:.07)*(.85+.3*ns(vWp*.6)),.04,1.),gl=1.-ro;
+// mapa de normais procedural (calculado só perto da câmera onde nr > 0)
+vec3 n0=normalize(vN),n2=n0,sd=uSun;
+if(nr>.01){vec3 q=vWp*(uK<.5?.9:uK<1.5?1.7:uK<2.5?3.:2.);float a0=ns(q);vec3 gr=vec3(ns(q+vec3(.15,0,0)),ns(q+vec3(0,.15,0)),ns(q+vec3(0,0,.15)))-a0;
+n2=normalize(n0-(gr-n0*dot(gr,n0))*4.);
+diffuseColor.rgb*=clamp(1.+(dot(n2,sd)-dot(n0,sd))*1.1*nr,.55,1.45);}`).replace('#include <fog_fragment>',`float ro=clamp((uK<.5?.93:uK<1.5?.8:uK<2.5?.55:.07)*(nr>.01?.85+.3*ns(vWp*.6):1.),.04,1.),gl=1.-ro;
 vec3 V=normalize(cameraPosition-vWp),L=uSun;
 gl_FragColor.rgb+=vec3(1.,.87,.65)*pow(max(dot(n2,normalize(L+V)),0.),mix(180.,6.,ro))*gl*gl*1.6+vec3(.4,.55,.75)*pow(1.-max(dot(n2,V),0.),5.)*gl*.6;
 // sombreamento de relevo no terreno e nas montanhas (plano fica igual)

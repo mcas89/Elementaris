@@ -16,22 +16,23 @@ ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;sun.castSha
 const clip=new THREE.Plane(new THREE.Vector3(0,1,0),1e5);ren.clippingPlanes=[clip];
 const rtA=new THREE.WebGLRenderTarget(2,2),rtB=new THREE.WebGLRenderTarget(2,2),rcam=cam.clone(),size2=new THREE.Vector2();wu.tRef.value=rtA.texture;wu.tRfr.value=rtB.texture;
 const pts2=[[0,0,at(0,0)+3.5],...LAKES.map(([x,z,r,l])=>[x,z,l-.5])];for(const[w,p]of RIVERS)for(const[x,z,l]of samples(p,20))pts2.push([x,z,l-.5]);
-let tick=0,waters=[];
-function present(t){const c=walk?hero:focus;
-if(tick++%(isMob?180:60)==0){waters=[];scene.traverse(m=>{if(!m.isMesh)return;if(m.material===wmat)waters.push(m);else if(m.material.isMeshLambertMaterial&&!m.userData.grass){m.receiveShadow=true;m.castShadow=!m.material.transparent}});
-const near6=LAMPS.slice().sort((a,b)=>Math.hypot(a[0]-c.x,a[2]-c.z)-Math.hypot(b[0]-c.x,b[2]-c.z));pool.forEach((l,i)=>{l.position.set(...near6[i]);l.intensity=.3+1.3*night})}
+let tick=0,waters=[],lastKids=-1,lx=1e9,lz=1e9,lsx=1e9,lsz=1e9,lsun=1e9,lq=-1;const _wd=new THREE.Vector3();
+ren.shadowMap.autoUpdate=false;
+function present(t){const c=walk?hero:focus;tick++;
+if(scene.children.length!==lastKids){lastKids=scene.children.length;waters=[];scene.traverse(m=>{if(!m.isMesh)return;if(m.material===wmat)waters.push(m);else if(m.material.isMeshLambertMaterial&&!m.userData.grass){m.receiveShadow=true;m.castShadow=!m.material.transparent}})}
+if(Math.hypot(c.x-lx,c.z-lz)>10||tick%120===1){lx=c.x;lz=c.z;const near6=LAMPS.slice().sort((a,b)=>Math.hypot(a[0]-c.x,a[2]-c.z)-Math.hypot(b[0]-c.x,b[2]-c.z));pool.forEach((l,i)=>{l.position.set(...near6[i]);l.intensity=.3+1.3*night})}
 if(sun.castShadow!=(q>0))sun.castShadow=q>0;
 const sx=Math.round(focus.x),sz=Math.round(focus.z);sun.position.set(sx,focus.y,sz).addScaledVector(SUN.value,260);sun.target.position.set(sx,focus.y,sz);
 let L=0,best=1e9;for(const[x,z,l]of pts2){const e=Math.hypot(x-c.x,z-c.z);if(e<best){best=e;L=l}}
 const on=q>0&&best<200&&(walk||dist<500);wu.uOn.value=on?1:0;wu.uTm.value=t/1000;wu.uF.value.set(walk?fog.near:1e5,walk?fog.far:2e5);
 if(on){ren.getDrawingBufferSize(size2);wu.uRes.value.copy(size2);const k=q==2?.5:.33,W2=size2.x*k|0,H2=size2.y*k|0;if(rtA.width!=W2||rtA.height!=H2){rtA.setSize(W2,H2);rtB.setSize(W2,H2)}
-for(const m of waters)m.visible=false;ren.shadowMap.autoUpdate=false;
+for(const m of waters)m.visible=false;
 ren.setRenderTarget(rtB);ren.render(scene,cam);
-const d=cam.getWorldDirection(new THREE.Vector3());d.y*=-1;rcam.position.set(cam.position.x,2*L-cam.position.y,cam.position.z);rcam.up.set(0,1,0).applyQuaternion(cam.quaternion);rcam.up.y*=-1;rcam.lookAt(d.add(rcam.position));rcam.projectionMatrix.copy(cam.projectionMatrix);rcam.updateMatrixWorld();rcam.matrixWorldInverse.copy(rcam.matrixWorld).invert();
+cam.getWorldDirection(_wd);_wd.y*=-1;rcam.position.set(cam.position.x,2*L-cam.position.y,cam.position.z);rcam.up.set(0,1,0).applyQuaternion(cam.quaternion);rcam.up.y*=-1;rcam.lookAt(_wd.add(rcam.position));rcam.projectionMatrix.copy(cam.projectionMatrix);rcam.updateMatrixWorld();rcam.matrixWorldInverse.copy(rcam.matrixWorld).invert();
 wu.uM.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(rcam.projectionMatrix).multiply(rcam.matrixWorldInverse);wu.uLv.value=L;
 clip.constant=-L+.1;ren.setRenderTarget(rtA);ren.render(scene,rcam);clip.constant=1e5;
-ren.setRenderTarget(null);for(const m of waters)m.visible=true;ren.shadowMap.autoUpdate=true}
-ren.shadowMap.autoUpdate=q==2;if(q==1&&tick%2==0)ren.shadowMap.needsUpdate=true;
+ren.setRenderTarget(null);for(const m of waters)m.visible=true}
+if(q>0&&(lq!==q||Math.abs(sx-lsx)+Math.abs(sz-lsz)>=2||Math.abs(SUN.value.x-lsun)>.005||(q==2&&tick%4===0))){lsx=sx;lsz=sz;lsun=SUN.value.x;lq=q;ren.shadowMap.needsUpdate=true}
 ren.render(scene,cam)}
 // ===== DIA E NOITE =====
 const col3=(n,d,k,day,dk,out)=>out.set(n).lerp(new THREE.Color(d),day).lerp(new THREE.Color(k),dk);

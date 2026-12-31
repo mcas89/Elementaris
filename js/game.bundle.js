@@ -128,10 +128,11 @@ float hs(vec3 p){p=fract(p*.3183+.1)*17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z))
 float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
 `+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
 float nr=1.-smoothstep(60.,350.,length(vWp-cameraPosition));
-float t=.76+.28*ns(vWp*.045)+.2*ns(vWp*.3)+(ns(vWp*2.2)-.5)*.35*nr;
+float t=.76+.28*ns(vWp*.045)+.2*ns(vWp*.3);
+if(nr>.01)t+=(ns(vWp*2.2)-.5)*.35*nr;
 if(uK<.5){float rk=1.-smoothstep(.6,.85,abs(vUp));t*=1.-rk*.28*step(.5,fract(vWp.y*.22+ns(vWp*.08)*2.));}
-else if(uK<1.5){vec2 b=vec2((vWp.x*.8+vWp.z*.6)*.9,vWp.y*1.7);b.x+=.5*mod(floor(b.y),2.);t*=1.-max(step(.92,fract(b.x)),step(.86,fract(b.y)))*.35*nr;}
-else if(uK<2.5){t*=1.-step(.9,fract((vWp.x+vWp.z)*2.))*.3*nr;t*=.9+.2*ns(vWp*vec3(.6,7.,.6));}
+else if(uK<1.5){if(nr>.01){vec2 b=vec2((vWp.x*.8+vWp.z*.6)*.9,vWp.y*1.7);b.x+=.5*mod(floor(b.y),2.);t*=1.-max(step(.92,fract(b.x)),step(.86,fract(b.y)))*.35*nr;}}
+else if(uK<2.5){if(nr>.01)t*=1.-step(.9,fract((vWp.x+vWp.z)*2.))*.3*nr;t*=.9+.2*ns(vWp*vec3(.6,7.,.6));}
 diffuseColor.rgb*=t;
 if(uK<-.5){vec2 c2=(vWp.xz+660.)/400.;if(c2.x>0.&&c2.x<1.&&c2.y>0.&&c2.y<1.&&texture2D(uCut2,c2).r>.5)discard;vec2 cu=(vWp.xz-300.)/700.;if(cu.x>0.&&cu.x<1.&&cu.y>0.&&cu.y<1.&&texture2D(uCut,cu).r>.5)discard;vec3 c0=diffuseColor.rgb;
 float rk=smoothstep(.12,.34,1.-abs(normalize(vN).y))*(1.-vRd);
@@ -144,10 +145,11 @@ vec2 p=vWp.xz*1.1;p.x+=.5*mod(floor(p.y),2.);vec2 f=abs(fract(p)-.5);
 float joint=smoothstep(.36,.48,max(f.x,f.y))*nr;
 c0=mix(c0,c0*(.8+.45*hs(vec3(floor(p),1.)))*(1.-.45*joint),smoothstep(.4,.8,vRd));
 diffuseColor.rgb=c0;}
-// mapa de normais procedural
-vec3 q=vWp*(uK<.5?.9:uK<1.5?1.7:uK<2.5?3.:2.);float a0=ns(q);vec3 gr=vec3(ns(q+vec3(.15,0,0)),ns(q+vec3(0,.15,0)),ns(q+vec3(0,0,.15)))-a0;
-vec3 n0=normalize(vN),n2=normalize(n0-(gr-n0*dot(gr,n0))*4.),sd=uSun;
-diffuseColor.rgb*=clamp(1.+(dot(n2,sd)-dot(n0,sd))*1.1*nr,.55,1.45);`).replace('#include <fog_fragment>',`float ro=clamp((uK<.5?.93:uK<1.5?.8:uK<2.5?.55:.07)*(.85+.3*ns(vWp*.6)),.04,1.),gl=1.-ro;
+// mapa de normais procedural (calculado só perto da câmera onde nr > 0)
+vec3 n0=normalize(vN),n2=n0,sd=uSun;
+if(nr>.01){vec3 q=vWp*(uK<.5?.9:uK<1.5?1.7:uK<2.5?3.:2.);float a0=ns(q);vec3 gr=vec3(ns(q+vec3(.15,0,0)),ns(q+vec3(0,.15,0)),ns(q+vec3(0,0,.15)))-a0;
+n2=normalize(n0-(gr-n0*dot(gr,n0))*4.);
+diffuseColor.rgb*=clamp(1.+(dot(n2,sd)-dot(n0,sd))*1.1*nr,.55,1.45);}`).replace('#include <fog_fragment>',`float ro=clamp((uK<.5?.93:uK<1.5?.8:uK<2.5?.55:.07)*(nr>.01?.85+.3*ns(vWp*.6):1.),.04,1.),gl=1.-ro;
 vec3 V=normalize(cameraPosition-vWp),L=uSun;
 gl_FragColor.rgb+=vec3(1.,.87,.65)*pow(max(dot(n2,normalize(L+V)),0.),mix(180.,6.,ro))*gl*gl*1.6+vec3(.4,.55,.75)*pow(1.-max(dot(n2,V),0.),5.)*gl*.6;
 // sombreamento de relevo no terreno e nas montanhas (plano fica igual)
@@ -384,7 +386,8 @@ let night=0,glows;const lamp=new THREE.PointLight(0xffd9a0,0,32);scene.add(lamp)
 let ac,vol,inside=null,near=null;
 function sound(){if(ac)return;const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();const b=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;const s=ac.createBufferSource(),f=ac.createBiquadFilter();vol=ac.createGain();vol.gain.value=0;f.frequency.value=900;s.buffer=b;s.loop=true;s.connect(f);f.connect(vol);vol.connect(ac.destination);s.start()}
 // Movimento com colisões e pisos
-function move(f,s,dt){const close=frames.filter(F=>Math.hypot(F.x-hero.x,F.z-hero.z)<80),v=(rollT>0?(inside?3.5:4.5):keys.ShiftLeft||keys.ShiftRight||correr?(inside?6:12):4)*dt,c=Math.cos(yaw),n=Math.sin(yaw),dx=(-n*f+c*s)*v*(swim?.5:1),dz=(-c*f-n*s)*v*(swim?.5:1),steps=Math.ceil(Math.hypot(dx,dz)/.4)||1;
+const _close=[];
+function move(f,s,dt){_close.length=0;for(let i=0;i<frames.length;i++){const F=frames[i];if(Math.hypot(F.x-hero.x,F.z-hero.z)<80)_close.push(F)}const close=_close,v=(rollT>0?(inside?3.5:4.5):keys.ShiftLeft||keys.ShiftRight||correr?(inside?6:12):4)*dt,c=Math.cos(yaw),n=Math.sin(yaw),dx=(-n*f+c*s)*v*(swim?.5:1),dz=(-c*f-n*s)*v*(swim?.5:1),steps=Math.ceil(Math.hypot(dx,dz)/.4)||1;
 let ground=null;for(let k=0;k<steps;k++){let x=clamp(hero.x+dx/steps,-998,998),z=clamp(hero.z+dz/steps,-998,998);
 for(const[a,b,r]of solid){const e=Math.hypot(x-a,z-b);if(e<r&&e>0){x=a+(x-a)/e*r;z=b+(z-b)/e*r}}
 for(const F of close)for(const w of F.walls){if(!w.on||hero.y+1.7<w.y0||hero.y+.6>w.y1)continue;let[a,b]=loc(F,x,z);const px=w.hw+.5-Math.abs(a-w.x),pz=w.hd+.5-Math.abs(b-w.z);if(px>0&&pz>0){if(px<pz)a+=a<w.x?-px:px;else b+=b<w.z?-pz:pz;[x,z]=toW(F,a,b)}}
@@ -603,22 +606,23 @@ ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;sun.castSha
 const clip=new THREE.Plane(new THREE.Vector3(0,1,0),1e5);ren.clippingPlanes=[clip];
 const rtA=new THREE.WebGLRenderTarget(2,2),rtB=new THREE.WebGLRenderTarget(2,2),rcam=cam.clone(),size2=new THREE.Vector2();wu.tRef.value=rtA.texture;wu.tRfr.value=rtB.texture;
 const pts2=[[0,0,at(0,0)+3.5],...LAKES.map(([x,z,r,l])=>[x,z,l-.5])];for(const[w,p]of RIVERS)for(const[x,z,l]of samples(p,20))pts2.push([x,z,l-.5]);
-let tick=0,waters=[];
-function present(t){const c=walk?hero:focus;
-if(tick++%(isMob?180:60)==0){waters=[];scene.traverse(m=>{if(!m.isMesh)return;if(m.material===wmat)waters.push(m);else if(m.material.isMeshLambertMaterial&&!m.userData.grass){m.receiveShadow=true;m.castShadow=!m.material.transparent}});
-const near6=LAMPS.slice().sort((a,b)=>Math.hypot(a[0]-c.x,a[2]-c.z)-Math.hypot(b[0]-c.x,b[2]-c.z));pool.forEach((l,i)=>{l.position.set(...near6[i]);l.intensity=.3+1.3*night})}
+let tick=0,waters=[],lastKids=-1,lx=1e9,lz=1e9,lsx=1e9,lsz=1e9,lsun=1e9,lq=-1;const _wd=new THREE.Vector3();
+ren.shadowMap.autoUpdate=false;
+function present(t){const c=walk?hero:focus;tick++;
+if(scene.children.length!==lastKids){lastKids=scene.children.length;waters=[];scene.traverse(m=>{if(!m.isMesh)return;if(m.material===wmat)waters.push(m);else if(m.material.isMeshLambertMaterial&&!m.userData.grass){m.receiveShadow=true;m.castShadow=!m.material.transparent}})}
+if(Math.hypot(c.x-lx,c.z-lz)>10||tick%120===1){lx=c.x;lz=c.z;const near6=LAMPS.slice().sort((a,b)=>Math.hypot(a[0]-c.x,a[2]-c.z)-Math.hypot(b[0]-c.x,b[2]-c.z));pool.forEach((l,i)=>{l.position.set(...near6[i]);l.intensity=.3+1.3*night})}
 if(sun.castShadow!=(q>0))sun.castShadow=q>0;
 const sx=Math.round(focus.x),sz=Math.round(focus.z);sun.position.set(sx,focus.y,sz).addScaledVector(SUN.value,260);sun.target.position.set(sx,focus.y,sz);
 let L=0,best=1e9;for(const[x,z,l]of pts2){const e=Math.hypot(x-c.x,z-c.z);if(e<best){best=e;L=l}}
 const on=q>0&&best<200&&(walk||dist<500);wu.uOn.value=on?1:0;wu.uTm.value=t/1000;wu.uF.value.set(walk?fog.near:1e5,walk?fog.far:2e5);
 if(on){ren.getDrawingBufferSize(size2);wu.uRes.value.copy(size2);const k=q==2?.5:.33,W2=size2.x*k|0,H2=size2.y*k|0;if(rtA.width!=W2||rtA.height!=H2){rtA.setSize(W2,H2);rtB.setSize(W2,H2)}
-for(const m of waters)m.visible=false;ren.shadowMap.autoUpdate=false;
+for(const m of waters)m.visible=false;
 ren.setRenderTarget(rtB);ren.render(scene,cam);
-const d=cam.getWorldDirection(new THREE.Vector3());d.y*=-1;rcam.position.set(cam.position.x,2*L-cam.position.y,cam.position.z);rcam.up.set(0,1,0).applyQuaternion(cam.quaternion);rcam.up.y*=-1;rcam.lookAt(d.add(rcam.position));rcam.projectionMatrix.copy(cam.projectionMatrix);rcam.updateMatrixWorld();rcam.matrixWorldInverse.copy(rcam.matrixWorld).invert();
+cam.getWorldDirection(_wd);_wd.y*=-1;rcam.position.set(cam.position.x,2*L-cam.position.y,cam.position.z);rcam.up.set(0,1,0).applyQuaternion(cam.quaternion);rcam.up.y*=-1;rcam.lookAt(_wd.add(rcam.position));rcam.projectionMatrix.copy(cam.projectionMatrix);rcam.updateMatrixWorld();rcam.matrixWorldInverse.copy(rcam.matrixWorld).invert();
 wu.uM.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(rcam.projectionMatrix).multiply(rcam.matrixWorldInverse);wu.uLv.value=L;
 clip.constant=-L+.1;ren.setRenderTarget(rtA);ren.render(scene,rcam);clip.constant=1e5;
-ren.setRenderTarget(null);for(const m of waters)m.visible=true;ren.shadowMap.autoUpdate=true}
-ren.shadowMap.autoUpdate=q==2;if(q==1&&tick%2==0)ren.shadowMap.needsUpdate=true;
+ren.setRenderTarget(null);for(const m of waters)m.visible=true}
+if(q>0&&(lq!==q||Math.abs(sx-lsx)+Math.abs(sz-lsz)>=2||Math.abs(SUN.value.x-lsun)>.005||(q==2&&tick%4===0))){lsx=sx;lsz=sz;lsun=SUN.value.x;lq=q;ren.shadowMap.needsUpdate=true}
 ren.render(scene,cam)}
 // ===== DIA E NOITE =====
 const col3=(n,d,k,day,dk,out)=>out.set(n).lerp(new THREE.Color(d),day).lerp(new THREE.Color(k),dk);
@@ -1130,8 +1134,8 @@ avatar.visible=walk;const D=walk?7:dist;
 cam.position.set(focus.x+Math.sin(yaw)*Math.cos(pitch)*D,focus.y+Math.sin(pitch)*D,focus.z+Math.cos(yaw)*Math.cos(pitch)*D);
 if(walk){cam.position.y=Math.max(cam.position.y,at(cam.position.x,cam.position.z)+2);for(const F of CAVES){const h=F.mound(...loc(F,cam.position.x,cam.position.z));if(h!==null)cam.position.y=Math.max(cam.position.y,h+2)}}cam.lookAt(focus);world(t);const nr=walk?.2:2;if(cam.near!=nr){cam.near=nr;cam.updateProjectionMatrix()}
 if(inside){avatar.visible=false;cam.position.set(hero.x,hero.y+2.4,hero.z);cam.lookAt(hero.x-Math.sin(yaw),hero.y+2.4-(pitch-.25),hero.z-Math.cos(yaw))}
-const view=[900,1500,2400][q],mata=[350,600,900][q];
-for(const c of chunks){const dd=Math.hypot(c.x-focus.x,c.z-focus.z),on=true,l=walk?(dd<250+q*120?0:dd<700?1:2):(q?0:1);
+const view=[900,1500,2400][q],mata=[350,600,900][q],cutDist=view*1.6+220;
+for(const c of chunks){const dd=Math.hypot(c.x-focus.x,c.z-focus.z),on=!walk||dd<cutDist,l=walk?(dd<250+q*120?0:dd<700?1:2):(q?0:1);
 c.lod.forEach((m,i)=>m.visible=on&&i==l);const trees=!lid.value&&(walk?dd<mata:dist<1800||q>0);for(const m of c.trees){m.visible=on&&trees&&m.userData.near==(walk&&dd<130+q*80);m.count=m.userData.n*[.3,.55,.8][q]|0}}
 R.forEach((r,n)=>{const p=V(r.x,r.z,r.h+60).project(cam),e=labels[n];e.style.display=!walk&&p.z<1?'':'none';e.style.left=(p.x+1)*innerWidth/2+'px';e.style.top=(1-p.y)*innerHeight/2+'px'});
 daylight(t);plaza(t);villages(t);nature(t);fire(t,.016);tide(t/1000);fog.near=walk?view*.35:dist*.8;fog.far=walk?view*1.6:dist+2800;physics(t);magia(t);otim(t);raios(t);veios(t);tec(t);ar(t);elev(t);nuvens(t);padrao(t);present(t)}catch(e){if(!parou){parou=true;falha("mapa",e)}}}
@@ -1510,8 +1514,8 @@ sh.fragmentShader='varying vec3 vP;\n'+sh.fragmentShader.replace('#include <dith
 float fr=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);vec3 q=vP*4./max(1.,length(vP));
 float veio=sin(q.x*3.+sin(q.y*2.))*sin(q.y*4.+q.z*3.);
 gl_FragColor.rgb=gl_FragColor.rgb*(.82+.18*veio)+(diffuse*.6+.25)*fr+pow(max(veio,0.),14.)*.35;gl_FragColor.a=mix(gl_FragColor.a,1.,fr);`)};
-const novos=new Map();let prox=0;
-return t=>{if(t<prox)return;prox=t+(isMob?15000:6000);scene.traverse(o=>{const m=o.material;if(!o.isMesh||!m||m.isShaderMaterial||!m.color)return;
+const novos=new Map();let lastP=-1;
+return ()=>{if(scene.children.length===lastP)return;lastP=scene.children.length;scene.traverse(o=>{const m=o.material;if(!o.isMesh||!m||m.isShaderMaterial||!m.color)return;
 if(m.isMeshLambertMaterial&&m.color.getHex()==0x2f87ad){o.material=agua;return}
 const gema=o.geometry.type=='OctahedronGeometry',vidro=m.isMeshPhongMaterial&&m.flatShading&&m.transparent;
 if(!(gema||vidro)||m.userData.cr)return;
