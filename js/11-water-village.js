@@ -18,19 +18,23 @@ const disc=(x,y,z,rr)=>{const P=[],L=[],I=[];for(let i=0;i<=12;i++)for(let j=0;j
 disc(-640,3.62,-260,76);
 // canais escavados: anel e quatro ramais
 const cv=document.createElement('canvas');cv.width=cv.height=1024;const cx=cv.getContext('2d'),K=1024/400;cx.fillStyle='#000';cx.fillRect(0,0,1024,1024);cx.strokeStyle='#fff';cx.lineCap='round';
+const cCS=16,cGW=26,cGrid=Array.from({length:cGW*cGW},()=>[]);
+const cPut=(x0,z0,x1,z1,r,it)=>{const i0=clamp(Math.floor((Math.min(x0,x1)-r+660)/cCS),0,cGW-1),i1=clamp(Math.floor((Math.max(x0,x1)+r+660)/cCS),0,cGW-1),j0=clamp(Math.floor((Math.min(z0,z1)-r+660)/cCS),0,cGW-1),j1=clamp(Math.floor((Math.max(z0,z1)+r+660)/cCS),0,cGW-1);for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)cGrid[j*cGW+i].push(it)};
 const ring=[...Array(73)].map((_,i)=>[Vx+Math.cos(i/72*6.283)*27,Vz+Math.sin(i/72*6.283)*27]);
 for(const path of[ring,...[...CAN,[AQ[1],[-460+(AQ[1][0]+460)*.62,-460+(AQ[1][1]+460)*.62]]].map(([a,b])=>[...Array(48)].map((_,i)=>[mix(a[0],b[0],i/47),mix(a[1],b[1],i/47)]))]){const P=[],L=[],I=[];let len=0,prev;
 path.forEach(([x,z],i)=>{const a=path[Math.max(0,i-1)],b=path[Math.min(path.length-1,i+1)],m=Math.hypot(b[0]-a[0],b[1]-a[1])||1,dx=(b[0]-a[0])/m,dz=(b[1]-a[1])/m,y=Math.max(at(x,z),4.3),w=1.8+noise(x/9,z/9)*.8;if(i)len+=Math.hypot(x-a[0],z-a[1]);
 for(const e of[-1,0,1]){P.push(x-dz*e*w,y-.8,z+dx*e*w);L.push(e*.8,len,w)}if(i<path.length-1){const q=i*3;for(const c of[0,1])I.push(q+c,q+c+3,q+c+1,q+c+1,q+c+3,q+c+4)}
 if(prev){const[px,pz,py]=prev,mx=(x+px)/2,mz=(z+pz)/2,my=(y+py)/2,l=Math.hypot(x-px,z-pz)+.25,ry=Math.atan2(x-px,z-pz);for(const e of[-1,1]){bx(.5,2.3,l,STN,mx-dz*e*2.35,my-1.05,mz+dx*e*2.35,ry);bx(.9,.3,l,PEARL,mx-dz*e*2.6,my+.14,mz+dx*e*2.6,ry)}bx(4.6,.3,l,BLUE,mx,my-1.9,mz,ry);
+cPut(px,pz,x,z,2.5,[px,pz,x,z,2.35,my-1.75]);
 cx.lineWidth=4.8*K;cx.beginPath();cx.moveTo((px+660)*K,(pz+660)*K);cx.lineTo((x+660)*K,(z+660)*K);cx.stroke()}prev=[x,z,y]});
 scene.add(new THREE.Mesh(lavaGeo(P,L,I),aqua))}
 const ct=new THREE.CanvasTexture(cv);ct.flipY=false;ct.generateMipmaps=false;ct.minFilter=THREE.LinearFilter;CUT2.value=ct;
+CUT_FLOORS.push((x,z)=>{if(x<-660||z<-660||x>-260||z>-260)return null;const i=Math.floor((x+660)/cCS),j=Math.floor((z+660)/cCS);if(i<0||j<0||i>=cGW||j>=cGW)return null;const list=cGrid[j*cGW+i];if(!list.length)return null;let out=null;for(const[ax,az,bx,bz,hw,fy]of list){const dx=bx-ax,dz=bz-az,l2=dx*dx+dz*dz||1,t=clamp(((x-ax)*dx+(z-az)*dz)/l2,0,1),d=Math.hypot(x-ax-dx*t,z-az-dz*t);if(d<hw&&(out===null||fy<out))out=fy}return out});
 const stream=(parent,pts,w)=>{const P=[],L=[],I=[];let len=0;pts.forEach(([x,y,z],i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],m=Math.hypot(b[0]-a[0],b[2]-a[2])||1,dx=(b[0]-a[0])/m,dz=(b[2]-a[2])/m;if(i)len+=Math.hypot(x-a[0],y-a[1],z-a[2]);
 for(const e of[-1,0,1]){P.push(x-dz*e*w/2,y+(e?0:.15),z+dx*e*w/2);L.push(e*.85,len,w/2)}if(i<pts.length-1){const q=i*3;for(const c of[0,1])I.push(q+c,q+c+3,q+c+1,q+c+1,q+c+3,q+c+4)}});const m=new THREE.Mesh(lavaGeo(P,L,I),aqua);parent.add(m)};
 // pontes em arco
 const arch=(x,y,z,ry,rr,c,thick)=>{const m=ms(new THREE.TorusGeometry(rr,thick,6,20,Math.PI),c,x,y,z);m.rotation.y=ry;return m};
-const bridge=(x,z,dirx,dirz,v)=>{const y=at(x,z),ry=Math.atan2(dirx,dirz);bx(4+v,.3,7,PEARL,x,y+.12,z,ry);for(const e of[-1,1]){const ox=dirz*e*(2+v/2),oz=-dirx*e*(2+v/2);arch(x+ox,y-2,z+oz,ry+1.5708,2.6,STN,.35);for(let q=-3;q<=3;q++){bx(.22,1,.22,SIL,x+ox+dirx*q,y+.7,z+oz+dirz*q,ry)}bx(.35,.22,7,PEARL,x+ox,y+1.25,z+oz,ry);ms(new THREE.SphereGeometry(.3,8,6),0x55b8ff,x+ox+dirx*3.4,y+1.6,z+oz+dirz*3.4,{emissive:0x1a60c0})}};
+const bridge=(x,z,dirx,dirz,v)=>{const y=at(x,z),ry=Math.atan2(dirx,dirz),bw=4+v;bx(bw,.3,7,PEARL,x,y+.12,z,ry);const F=Fr(x,z,ry,y+.27);F.in=()=>false;F.floors.push((lx,lz)=>Math.abs(lx)<=bw/2+.3&&Math.abs(lz)<=3.8?0:null);frames.push(F);for(const e of[-1,1]){const ox=dirz*e*(2+v/2),oz=-dirx*e*(2+v/2);arch(x+ox,y-2,z+oz,ry+1.5708,2.6,STN,.35);for(let q=-3;q<=3;q++){bx(.22,1,.22,SIL,x+ox+dirx*q,y+.7,z+oz+dirz*q,ry)}bx(.35,.22,7,PEARL,x+ox,y+1.25,z+oz,ry);ms(new THREE.SphereGeometry(.3,8,6),0x55b8ff,x+ox+dirx*3.4,y+1.6,z+oz+dirz*3.4,{emissive:0x1a60c0})}};
 // pontes pequenas só onde uma estrada cruza o fosso ou um canal, alinhadas com ela
 {const feitas=[],poe=(x,z,dx,dz,w)=>{if(feitas.some(([a,b])=>Math.hypot(a-x,b-z)<9))return;feitas.push([x,z]);const m=Math.hypot(dx,dz)||1;bridge(x,z,dx/m,dz/m,Math.min(w,10)-4)};
 for(const{w,s:pts}of profiles)for(let i=1;i<pts.length;i++){const[ax,az]=pts[i-1],[bx2,bz]=pts[i],rx=bx2-ax,rz=bz-az;

@@ -61,6 +61,8 @@ if(dh>0||sed>cap){const a=dh>0?Math.min(dh,sed):(sed-cap)*.3;sed-=a;change(p,a)}
 sp=Math.sqrt(Math.max(0,sp*sp-dh*.3));water*=.96}}}
 function at(x,z){const a=clamp((x+1000)/5,0,N-1.001),b=clamp((z+1000)/5,0,N-1.001),i=a|0,j=b|0,u=a-i,v=b-j,k=j*N+i;
 return mix(mix(H[k],H[k+1],u),mix(H[k+N],H[k+N+1],u),v)}
+const CUT_FLOORS=[];
+function groundAt(x,z){let y=at(x,z);for(const fn of CUT_FLOORS){const cf=fn(x,z);if(cf!==null&&cf<y)y=cf}return y}
 function samples(p,step){const o=[];for(let s=0;s<p.length-1;s++){const a=p[s],b=p[s+1],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/step);
 for(let i=0;i<=n;i++)o.push(a.map((v,c)=>mix(v,b[c],i/n)))}return o}
 function stamp(x,z,rad,fn){for(let j=Math.max(0,Math.floor((z-rad+1000)/5));j<=Math.min(N-1,(z+rad+1000)/5);j++)
@@ -386,11 +388,11 @@ function move(f,s,dt){const close=frames.filter(F=>Math.hypot(F.x-hero.x,F.z-her
 let ground=null;for(let k=0;k<steps;k++){let x=clamp(hero.x+dx/steps,-998,998),z=clamp(hero.z+dz/steps,-998,998);
 for(const[a,b,r]of solid){const e=Math.hypot(x-a,z-b);if(e<r&&e>0){x=a+(x-a)/e*r;z=b+(z-b)/e*r}}
 for(const F of close)for(const w of F.walls){if(!w.on||hero.y+1.7<w.y0||hero.y+.6>w.y1)continue;let[a,b]=loc(F,x,z);const px=w.hw+.5-Math.abs(a-w.x),pz=w.hd+.5-Math.abs(b-w.z);if(px>0&&pz>0){if(px<pz)a+=a<w.x?-px:px;else b+=b<w.z?-pz:pz;[x,z]=toW(F,a,b)}}
-let y=at(x,z);for(const F of close){const p=loc(F,x,z);for(const fn of F.floors){const h=fn(...p);if(h!==null&&F.y+h<=hero.y+1.6&&F.y+h>y)y=F.y+h}}
-for(const[a,b,r,h]of decks)if(Math.hypot(x-a,z-b)<r&&h>y)y=h;
+let y=groundAt(x,z);for(const F of close){const p=loc(F,x,z);for(const fn of F.floors){const h=fn(...p);if(h!==null&&F.y+h<=hero.y+1.6&&F.y+h>y)y=F.y+h}}
+for(const[a,b,r,h]of decks)if(Math.hypot(x-a,z-b)<r&&h<=hero.y+1.6&&h>y)y=h;
 let stop=false;for(const F of CAVES){const p=loc(F,x,z);if(Math.abs(p[0])<31.5&&p[1]<=0&&p[1]>-56&&hero.y<F.y+3)continue;const h=F.mound(...p);if(h===null)continue;if(h<=hero.y+1.6)y=Math.max(y,h);else{const o=F.mound(...loc(F,hero.x,hero.z));if(o===null||o<=hero.y+1.6)stop=true}}
 {const p=loc(W,x,z);if(Math.abs(p[0])<9&&p[1]<5&&p[1]>-6&&Math.abs(p[0])>2.6){const q=toW(W,p[0]*.85,p[1]);x=q[0];z=q[1]}}
-if(hero.y-at(hero.x,hero.z)>8&&hero.y-y>1.2)stop=true;
+if(hero.y-groundAt(hero.x,hero.z)>8&&hero.y-y>1.2)stop=true;
 if(!stop){hero.x=x;hero.z=z;ground=y}}
 if(ground===null)ground=hero.y;
 if(swim){noAr=false;vy=0;const h=waterAt(hero.x,hero.z);hero.y=h?Math.max(ground,h[2]-1.2):ground}
@@ -790,6 +792,8 @@ const pts=[];for(let k=0;k<sm3.length-1;k++){const[ax,az]=sm3[k],[bx,bz]=sm3[k+1
 paths.push({pts})}
 // ===== RANHURAS ESCAVADAS: recorte + paredes de basalto + lava no fundo =====
 const cv=document.createElement('canvas');cv.width=cv.height=2048;const cx=cv.getContext('2d'),K=2048/700;cx.fillStyle='#000';cx.fillRect(0,0,2048,2048);cx.strokeStyle=cx.fillStyle='#fff';cx.lineCap='round';
+const fCS=16,fGW=44,fGrid=Array.from({length:fGW*fGW},()=>[]);
+const fPut=(x0,z0,x1,z1,r,it)=>{const i0=clamp(Math.floor((Math.min(x0,x1)-r-300)/fCS),0,fGW-1),i1=clamp(Math.floor((Math.max(x0,x1)+r-300)/fCS),0,fGW-1),j0=clamp(Math.floor((Math.min(z0,z1)-r-300)/fCS),0,fGW-1),j1=clamp(Math.floor((Math.max(z0,z1)+r-300)/fCS),0,fGW-1);for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)fGrid[j*fGW+i].push(it)};
 const WP=[],WC=[],col=new THREE.Color(),H3=[0x4a4240,0x2b2524,0x3a1d14,0xb8430c];
 const quad=(a,b,c,d,ca,cb)=>{for(const[v,l]of[[a,ca],[b,ca],[c,cb],[a,ca],[c,cb],[d,cb]]){WP.push(...v);col.set(H3[l]).multiplyScalar(.7+hash(v[0]*3,v[2]*3+v[1])*.6);WC.push(col.r,col.g,col.b)}};
 const inHole=(x,z)=>holes.some(h=>Math.hypot(x-h[0],z-h[1])<h[2]-.3);
@@ -799,10 +803,11 @@ if(inHole(x,z)||(!big&&roadW[idx(x,z)]>.5)){prev=null;return}
 const y0=at(x,z),fy=y0-dp,cur=[-1,1].map(e=>{const v=(o,y)=>{const j=o+(hash(k*e,o*7)-.5)*w*.22;return[x-dz*e*j,y,z+dx*e*j]},px=x-dz*e*(w+1),pz=z+dx*e*(w+1);return[[px,at(px,pz)+.06,pz],v(w,y0+.22+hash(k,e)*.3),v(w*.8,y0-dp*.55),v(w*.66,fy-.1)]});
 for(const e of[-1,0,1]){P.push(x-dz*e*w*.72,fy+.22+(e?0:.12),z+dx*e*w*.72);L.push(e*.72,len,big?w:1.4)}
 if(prev){for(let s2=0;s2<2;s2++){quad(prev[s2][0],cur[s2][0],cur[s2][1],prev[s2][1],0,0);quad(prev[s2][1],cur[s2][1],cur[s2][2],prev[s2][2],1,2);quad(prev[s2][2],cur[s2][2],cur[s2][3],prev[s2][3],2,3)}
-for(const c of[0,1]){const q=(n-1)*3+c;I.push(q,q+3,q+1,q+1,q+3,q+4)}cx.lineWidth=(pts[k-1][2]+w)*K*.98;cx.beginPath();cx.moveTo((pts[k-1][0]-300)*K,(pts[k-1][1]-300)*K);cx.lineTo((x-300)*K,(z-300)*K);cx.stroke()}
+for(const c of[0,1]){const q=(n-1)*3+c;I.push(q,q+3,q+1,q+1,q+3,q+4)}const p0=pts[k-1],fy0=at(p0[0],p0[1])-p0[3];fPut(p0[0],p0[1],x,z,Math.max(p0[2],w)+.5,[0,p0[0],p0[1],x,z,p0[2],w,fy0+.22,fy+.22]);cx.lineWidth=(p0[2]+w)*K*.98;cx.beginPath();cx.moveTo((p0[0]-300)*K,(p0[1]-300)*K);cx.lineTo((x-300)*K,(z-300)*K);cx.stroke()}
 prev=cur;n++});
 if(I.length){const m=new THREE.Mesh(lavaGeo(P,L,I),lavaMat);m.frustumCulled=false;scene.add(m)}}
 for(const[x,z,rr,dp]of holes){const floor=Math.min(at(x,z),at(x+rr,z),at(x-rr,z),at(x,z+rr),at(x,z-rr))-dp,N2=Math.max(24,rr*5|0);let prev=null;
+fPut(x,z,x,z,rr+.5,[1,x,z,rr,floor+.3]);
 cx.beginPath();cx.arc((x-300)*K,(z-300)*K,rr*K,0,7);cx.fill();lavaPool(x,floor+.3,z,rr);
 const mouth=(px,pz)=>paths.some(p=>p.pts.some(v=>Math.hypot(v[0]-px,v[1]-pz)<v[2]+.4));
 for(let i=0;i<=N2;i++){const a=i/N2*6.283,j=1+(hash(i%N2,rr)-.5)*.12,v=(q,y)=>[x+Math.cos(a)*q,y,z+Math.sin(a)*q],ox=x+Math.cos(a)*rr,oz=z+Math.sin(a)*rr,top=at(ox,oz),o=x+Math.cos(a)*(rr+1.2),o2=z+Math.sin(a)*(rr+1.2);
@@ -811,6 +816,7 @@ if(prev&&!mouth(ox,oz)){quad(prev[0],cur[0],cur[1],prev[1],0,0);quad(prev[1],cur
 {const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(WP,3));g.setAttribute('color',new THREE.Float32BufferAttribute(WC,3));const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));m.frustumCulled=false;scene.add(m)}
 const ct=new THREE.CanvasTexture(cv);ct.flipY=false;ct.generateMipmaps=false;ct.minFilter=THREE.LinearFilter;CUT.value=ct;
 const px=cx.getImageData(0,0,2048,2048).data;inCut=(x,z)=>{const u=(x-300)*K|0,v=(z-300)*K|0;return u>=0&&v>=0&&u<2048&&v<2048&&px[(v*2048+u)*4]>100};
+CUT_FLOORS.push((x,z)=>{if(x<300||z<300||x>1000||z>1000)return null;const i=Math.floor((x-300)/fCS),j=Math.floor((z-300)/fCS);if(i<0||j<0||i>=fGW||j>=fGW)return null;const list=fGrid[j*fGW+i];if(!list.length)return null;let out=null;for(const it of list){if(it[0]){if(Math.hypot(x-it[1],z-it[2])<it[3]){const h=it[4];if(out===null||h<out)out=h}}else{const[,ax,az,bx,bz,aw,bw,af,bf]=it,dx=bx-ax,dz=bz-az,l2=dx*dx+dz*dz||1,t=clamp(((x-ax)*dx+(z-az)*dz)/l2,0,1),d=Math.hypot(x-ax-dx*t,z-az-dz*t),w=mix(aw,bw,t);if(d<w*.98){const h=mix(af,bf,t);if(out===null||h<out)out=h}}}return out});
 for(const[x,y,z]of stones)rocks.push([x,y,z,.6])}
 for(let i=0;i<420;i++){const a=i*2.4,q=70+hash(i,4)*165,x=720+Math.cos(a)*q,z=720+Math.sin(a)*q;if(FLOWS.every(f=>f.p.every(p=>Math.hypot(p[0]-x,p[1]-z)>p[2]+4))&&TEMPLES.every(t=>Math.hypot(t.x-x,t.z-z)>t.r))rocks.push([x,at(x,z),z,1+hash(i,5)*4])}
 const rm=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),new THREE.MeshPhongMaterial({color:0x26211f,shininess:25,specular:0x552211,flatShading:true}),rocks.length),o=new THREE.Object3D();
@@ -911,19 +917,23 @@ const disc=(x,y,z,rr)=>{const P=[],L=[],I=[];for(let i=0;i<=12;i++)for(let j=0;j
 disc(-640,3.62,-260,76);
 // canais escavados: anel e quatro ramais
 const cv=document.createElement('canvas');cv.width=cv.height=1024;const cx=cv.getContext('2d'),K=1024/400;cx.fillStyle='#000';cx.fillRect(0,0,1024,1024);cx.strokeStyle='#fff';cx.lineCap='round';
+const cCS=16,cGW=26,cGrid=Array.from({length:cGW*cGW},()=>[]);
+const cPut=(x0,z0,x1,z1,r,it)=>{const i0=clamp(Math.floor((Math.min(x0,x1)-r+660)/cCS),0,cGW-1),i1=clamp(Math.floor((Math.max(x0,x1)+r+660)/cCS),0,cGW-1),j0=clamp(Math.floor((Math.min(z0,z1)-r+660)/cCS),0,cGW-1),j1=clamp(Math.floor((Math.max(z0,z1)+r+660)/cCS),0,cGW-1);for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)cGrid[j*cGW+i].push(it)};
 const ring=[...Array(73)].map((_,i)=>[Vx+Math.cos(i/72*6.283)*27,Vz+Math.sin(i/72*6.283)*27]);
 for(const path of[ring,...[...CAN,[AQ[1],[-460+(AQ[1][0]+460)*.62,-460+(AQ[1][1]+460)*.62]]].map(([a,b])=>[...Array(48)].map((_,i)=>[mix(a[0],b[0],i/47),mix(a[1],b[1],i/47)]))]){const P=[],L=[],I=[];let len=0,prev;
 path.forEach(([x,z],i)=>{const a=path[Math.max(0,i-1)],b=path[Math.min(path.length-1,i+1)],m=Math.hypot(b[0]-a[0],b[1]-a[1])||1,dx=(b[0]-a[0])/m,dz=(b[1]-a[1])/m,y=Math.max(at(x,z),4.3),w=1.8+noise(x/9,z/9)*.8;if(i)len+=Math.hypot(x-a[0],z-a[1]);
 for(const e of[-1,0,1]){P.push(x-dz*e*w,y-.8,z+dx*e*w);L.push(e*.8,len,w)}if(i<path.length-1){const q=i*3;for(const c of[0,1])I.push(q+c,q+c+3,q+c+1,q+c+1,q+c+3,q+c+4)}
 if(prev){const[px,pz,py]=prev,mx=(x+px)/2,mz=(z+pz)/2,my=(y+py)/2,l=Math.hypot(x-px,z-pz)+.25,ry=Math.atan2(x-px,z-pz);for(const e of[-1,1]){bx(.5,2.3,l,STN,mx-dz*e*2.35,my-1.05,mz+dx*e*2.35,ry);bx(.9,.3,l,PEARL,mx-dz*e*2.6,my+.14,mz+dx*e*2.6,ry)}bx(4.6,.3,l,BLUE,mx,my-1.9,mz,ry);
+cPut(px,pz,x,z,2.5,[px,pz,x,z,2.35,my-1.75]);
 cx.lineWidth=4.8*K;cx.beginPath();cx.moveTo((px+660)*K,(pz+660)*K);cx.lineTo((x+660)*K,(z+660)*K);cx.stroke()}prev=[x,z,y]});
 scene.add(new THREE.Mesh(lavaGeo(P,L,I),aqua))}
 const ct=new THREE.CanvasTexture(cv);ct.flipY=false;ct.generateMipmaps=false;ct.minFilter=THREE.LinearFilter;CUT2.value=ct;
+CUT_FLOORS.push((x,z)=>{if(x<-660||z<-660||x>-260||z>-260)return null;const i=Math.floor((x+660)/cCS),j=Math.floor((z+660)/cCS);if(i<0||j<0||i>=cGW||j>=cGW)return null;const list=cGrid[j*cGW+i];if(!list.length)return null;let out=null;for(const[ax,az,bx,bz,hw,fy]of list){const dx=bx-ax,dz=bz-az,l2=dx*dx+dz*dz||1,t=clamp(((x-ax)*dx+(z-az)*dz)/l2,0,1),d=Math.hypot(x-ax-dx*t,z-az-dz*t);if(d<hw&&(out===null||fy<out))out=fy}return out});
 const stream=(parent,pts,w)=>{const P=[],L=[],I=[];let len=0;pts.forEach(([x,y,z],i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],m=Math.hypot(b[0]-a[0],b[2]-a[2])||1,dx=(b[0]-a[0])/m,dz=(b[2]-a[2])/m;if(i)len+=Math.hypot(x-a[0],y-a[1],z-a[2]);
 for(const e of[-1,0,1]){P.push(x-dz*e*w/2,y+(e?0:.15),z+dx*e*w/2);L.push(e*.85,len,w/2)}if(i<pts.length-1){const q=i*3;for(const c of[0,1])I.push(q+c,q+c+3,q+c+1,q+c+1,q+c+3,q+c+4)}});const m=new THREE.Mesh(lavaGeo(P,L,I),aqua);parent.add(m)};
 // pontes em arco
 const arch=(x,y,z,ry,rr,c,thick)=>{const m=ms(new THREE.TorusGeometry(rr,thick,6,20,Math.PI),c,x,y,z);m.rotation.y=ry;return m};
-const bridge=(x,z,dirx,dirz,v)=>{const y=at(x,z),ry=Math.atan2(dirx,dirz);bx(4+v,.3,7,PEARL,x,y+.12,z,ry);for(const e of[-1,1]){const ox=dirz*e*(2+v/2),oz=-dirx*e*(2+v/2);arch(x+ox,y-2,z+oz,ry+1.5708,2.6,STN,.35);for(let q=-3;q<=3;q++){bx(.22,1,.22,SIL,x+ox+dirx*q,y+.7,z+oz+dirz*q,ry)}bx(.35,.22,7,PEARL,x+ox,y+1.25,z+oz,ry);ms(new THREE.SphereGeometry(.3,8,6),0x55b8ff,x+ox+dirx*3.4,y+1.6,z+oz+dirz*3.4,{emissive:0x1a60c0})}};
+const bridge=(x,z,dirx,dirz,v)=>{const y=at(x,z),ry=Math.atan2(dirx,dirz),bw=4+v;bx(bw,.3,7,PEARL,x,y+.12,z,ry);const F=Fr(x,z,ry,y+.27);F.in=()=>false;F.floors.push((lx,lz)=>Math.abs(lx)<=bw/2+.3&&Math.abs(lz)<=3.8?0:null);frames.push(F);for(const e of[-1,1]){const ox=dirz*e*(2+v/2),oz=-dirx*e*(2+v/2);arch(x+ox,y-2,z+oz,ry+1.5708,2.6,STN,.35);for(let q=-3;q<=3;q++){bx(.22,1,.22,SIL,x+ox+dirx*q,y+.7,z+oz+dirz*q,ry)}bx(.35,.22,7,PEARL,x+ox,y+1.25,z+oz,ry);ms(new THREE.SphereGeometry(.3,8,6),0x55b8ff,x+ox+dirx*3.4,y+1.6,z+oz+dirz*3.4,{emissive:0x1a60c0})}};
 // pontes pequenas só onde uma estrada cruza o fosso ou um canal, alinhadas com ela
 {const feitas=[],poe=(x,z,dx,dz,w)=>{if(feitas.some(([a,b])=>Math.hypot(a-x,b-z)<9))return;feitas.push([x,z]);const m=Math.hypot(dx,dz)||1;bridge(x,z,dx/m,dz/m,Math.min(w,10)-4)};
 for(const{w,s:pts}of profiles)for(let i=1;i<pts.length;i++){const[ax,az]=pts[i-1],[bx2,bz]=pts[i],rx=bx2-ax,rz=bz-az;
@@ -1029,7 +1039,7 @@ if(walk&&Math.hypot(P.x-hero.x,P.z-hero.z)<p.r+.7&&Math.abs(P.y-hero.y-.8)<2){co
 if(p.sleep)continue;v.y-=20*dt;const w=waterAt(P.x,P.z);let wet=false;
 if(w&&P.y-p.r<w[2]){wet=true;const sub=clamp((w[2]-P.y+p.r)/(p.r*2),0,1);v.y+=36*sub*dt;v.multiplyScalar(1-2.2*dt);v.x+=w[4]*4*dt;v.z+=w[5]*4*dt;if(!p.wet)splash(P.x,w[2],P.z,clamp(-v.y/6,.3,1.5))}p.wet=wet;
 P.addScaledVector(v,dt);
-let g=at(P.x,P.z);for(const F of frames){if(Math.abs(F.x-P.x)>40||Math.abs(F.z-P.z)>40)continue;const q2=loc(F,P.x,P.z);for(const fn of F.floors){const h=fn(...q2);if(h!==null&&F.y+h<P.y&&F.y+h>g)g=F.y+h}
+let g=groundAt(P.x,P.z);for(const F of frames){if(Math.abs(F.x-P.x)>40||Math.abs(F.z-P.z)>40)continue;const q2=loc(F,P.x,P.z);for(const fn of F.floors){const h=fn(...q2);if(h!==null&&F.y+h<P.y&&F.y+h>g)g=F.y+h}
 for(const k of F.walls){if(!k.on||P.y<k.y0-.5||P.y>k.y1)continue;let[a,b]=loc(F,P.x,P.z);const px=k.hw+p.r-Math.abs(a-k.x),pz=k.hd+p.r-Math.abs(b-k.z);if(px>0&&pz>0){if(px<pz)a+=a<k.x?-px:px;else b+=b<k.z?-pz:pz;[P.x,P.z]=toW(F,a,b);v.x*=-.5;v.z*=-.5}}}
 if(P.y-p.r<g){P.y=g+p.r;v.y=v.y<-3?-v.y*.35:0;const fr=1-3*dt;v.x*=fr;v.z*=fr;if(!wet&&v.length()<.4){v.set(0,0,0);p.sleep=true}}
 p.m.rotation.x+=v.z*dt/p.r*.7;p.m.rotation.z-=v.x*dt/p.r*.7}
@@ -1073,7 +1083,7 @@ let cur=null;function play(n){if(cur===n)return;const a=acts[n].reset().play();i
 play('idle');return{play,acts,mixer,rig,get cur(){return cur}}})();
 // ===== FÍSICA E ESTADOS DO PERSONAGEM =====
 let landT=0,castT=0,rollT=0,correr=false,face=Math.PI,lastX=0,lastZ=0,wasJump=false,wasCast=false,wasRoll=false;
-function jump(){if(!walk||noAr||swim||rollT>0)return;noAr=true;vy=8;castT=0}
+function jump(){if(!walk||noAr||swim||rollT>0)return;noAr=true;const depth=at(hero.x,hero.z)-hero.y;vy=depth>.5?clamp(Math.sqrt(2*22*(depth+.8)),8,16):8;castT=0}
 function cast(){if(!walk||noAr||swim||rollT>0)return;castT=2.2;anim.acts.cast.timeScale=2}
 function roll(){if(!walk||noAr||swim||rollT>0)return;rollT=1.25;castT=0;landT=0;if(anim.acts.dive)anim.acts.dive.timeScale=2}
 function heroStep(dt){if(!(dt>0))return;

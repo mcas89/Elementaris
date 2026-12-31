@@ -96,6 +96,8 @@ const pts=[];for(let k=0;k<sm3.length-1;k++){const[ax,az]=sm3[k],[bx,bz]=sm3[k+1
 paths.push({pts})}
 // ===== RANHURAS ESCAVADAS: recorte + paredes de basalto + lava no fundo =====
 const cv=document.createElement('canvas');cv.width=cv.height=2048;const cx=cv.getContext('2d'),K=2048/700;cx.fillStyle='#000';cx.fillRect(0,0,2048,2048);cx.strokeStyle=cx.fillStyle='#fff';cx.lineCap='round';
+const fCS=16,fGW=44,fGrid=Array.from({length:fGW*fGW},()=>[]);
+const fPut=(x0,z0,x1,z1,r,it)=>{const i0=clamp(Math.floor((Math.min(x0,x1)-r-300)/fCS),0,fGW-1),i1=clamp(Math.floor((Math.max(x0,x1)+r-300)/fCS),0,fGW-1),j0=clamp(Math.floor((Math.min(z0,z1)-r-300)/fCS),0,fGW-1),j1=clamp(Math.floor((Math.max(z0,z1)+r-300)/fCS),0,fGW-1);for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)fGrid[j*fGW+i].push(it)};
 const WP=[],WC=[],col=new THREE.Color(),H3=[0x4a4240,0x2b2524,0x3a1d14,0xb8430c];
 const quad=(a,b,c,d,ca,cb)=>{for(const[v,l]of[[a,ca],[b,ca],[c,cb],[a,ca],[c,cb],[d,cb]]){WP.push(...v);col.set(H3[l]).multiplyScalar(.7+hash(v[0]*3,v[2]*3+v[1])*.6);WC.push(col.r,col.g,col.b)}};
 const inHole=(x,z)=>holes.some(h=>Math.hypot(x-h[0],z-h[1])<h[2]-.3);
@@ -105,10 +107,11 @@ if(inHole(x,z)||(!big&&roadW[idx(x,z)]>.5)){prev=null;return}
 const y0=at(x,z),fy=y0-dp,cur=[-1,1].map(e=>{const v=(o,y)=>{const j=o+(hash(k*e,o*7)-.5)*w*.22;return[x-dz*e*j,y,z+dx*e*j]},px=x-dz*e*(w+1),pz=z+dx*e*(w+1);return[[px,at(px,pz)+.06,pz],v(w,y0+.22+hash(k,e)*.3),v(w*.8,y0-dp*.55),v(w*.66,fy-.1)]});
 for(const e of[-1,0,1]){P.push(x-dz*e*w*.72,fy+.22+(e?0:.12),z+dx*e*w*.72);L.push(e*.72,len,big?w:1.4)}
 if(prev){for(let s2=0;s2<2;s2++){quad(prev[s2][0],cur[s2][0],cur[s2][1],prev[s2][1],0,0);quad(prev[s2][1],cur[s2][1],cur[s2][2],prev[s2][2],1,2);quad(prev[s2][2],cur[s2][2],cur[s2][3],prev[s2][3],2,3)}
-for(const c of[0,1]){const q=(n-1)*3+c;I.push(q,q+3,q+1,q+1,q+3,q+4)}cx.lineWidth=(pts[k-1][2]+w)*K*.98;cx.beginPath();cx.moveTo((pts[k-1][0]-300)*K,(pts[k-1][1]-300)*K);cx.lineTo((x-300)*K,(z-300)*K);cx.stroke()}
+for(const c of[0,1]){const q=(n-1)*3+c;I.push(q,q+3,q+1,q+1,q+3,q+4)}const p0=pts[k-1],fy0=at(p0[0],p0[1])-p0[3];fPut(p0[0],p0[1],x,z,Math.max(p0[2],w)+.5,[0,p0[0],p0[1],x,z,p0[2],w,fy0+.22,fy+.22]);cx.lineWidth=(p0[2]+w)*K*.98;cx.beginPath();cx.moveTo((p0[0]-300)*K,(p0[1]-300)*K);cx.lineTo((x-300)*K,(z-300)*K);cx.stroke()}
 prev=cur;n++});
 if(I.length){const m=new THREE.Mesh(lavaGeo(P,L,I),lavaMat);m.frustumCulled=false;scene.add(m)}}
 for(const[x,z,rr,dp]of holes){const floor=Math.min(at(x,z),at(x+rr,z),at(x-rr,z),at(x,z+rr),at(x,z-rr))-dp,N2=Math.max(24,rr*5|0);let prev=null;
+fPut(x,z,x,z,rr+.5,[1,x,z,rr,floor+.3]);
 cx.beginPath();cx.arc((x-300)*K,(z-300)*K,rr*K,0,7);cx.fill();lavaPool(x,floor+.3,z,rr);
 const mouth=(px,pz)=>paths.some(p=>p.pts.some(v=>Math.hypot(v[0]-px,v[1]-pz)<v[2]+.4));
 for(let i=0;i<=N2;i++){const a=i/N2*6.283,j=1+(hash(i%N2,rr)-.5)*.12,v=(q,y)=>[x+Math.cos(a)*q,y,z+Math.sin(a)*q],ox=x+Math.cos(a)*rr,oz=z+Math.sin(a)*rr,top=at(ox,oz),o=x+Math.cos(a)*(rr+1.2),o2=z+Math.sin(a)*(rr+1.2);
@@ -117,6 +120,7 @@ if(prev&&!mouth(ox,oz)){quad(prev[0],cur[0],cur[1],prev[1],0,0);quad(prev[1],cur
 {const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(WP,3));g.setAttribute('color',new THREE.Float32BufferAttribute(WC,3));const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));m.frustumCulled=false;scene.add(m)}
 const ct=new THREE.CanvasTexture(cv);ct.flipY=false;ct.generateMipmaps=false;ct.minFilter=THREE.LinearFilter;CUT.value=ct;
 const px=cx.getImageData(0,0,2048,2048).data;inCut=(x,z)=>{const u=(x-300)*K|0,v=(z-300)*K|0;return u>=0&&v>=0&&u<2048&&v<2048&&px[(v*2048+u)*4]>100};
+CUT_FLOORS.push((x,z)=>{if(x<300||z<300||x>1000||z>1000)return null;const i=Math.floor((x-300)/fCS),j=Math.floor((z-300)/fCS);if(i<0||j<0||i>=fGW||j>=fGW)return null;const list=fGrid[j*fGW+i];if(!list.length)return null;let out=null;for(const it of list){if(it[0]){if(Math.hypot(x-it[1],z-it[2])<it[3]){const h=it[4];if(out===null||h<out)out=h}}else{const[,ax,az,bx,bz,aw,bw,af,bf]=it,dx=bx-ax,dz=bz-az,l2=dx*dx+dz*dz||1,t=clamp(((x-ax)*dx+(z-az)*dz)/l2,0,1),d=Math.hypot(x-ax-dx*t,z-az-dz*t),w=mix(aw,bw,t);if(d<w*.98){const h=mix(af,bf,t);if(out===null||h<out)out=h}}}return out});
 for(const[x,y,z]of stones)rocks.push([x,y,z,.6])}
 for(let i=0;i<420;i++){const a=i*2.4,q=70+hash(i,4)*165,x=720+Math.cos(a)*q,z=720+Math.sin(a)*q;if(FLOWS.every(f=>f.p.every(p=>Math.hypot(p[0]-x,p[1]-z)>p[2]+4))&&TEMPLES.every(t=>Math.hypot(t.x-x,t.z-z)>t.r))rocks.push([x,at(x,z),z,1+hash(i,5)*4])}
 const rm=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),new THREE.MeshPhongMaterial({color:0x26211f,shininess:25,specular:0x552211,flatShading:true}),rocks.length),o=new THREE.Object3D();

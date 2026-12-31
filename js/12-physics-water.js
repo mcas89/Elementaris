@@ -27,7 +27,7 @@ if(walk&&Math.hypot(P.x-hero.x,P.z-hero.z)<p.r+.7&&Math.abs(P.y-hero.y-.8)<2){co
 if(p.sleep)continue;v.y-=20*dt;const w=waterAt(P.x,P.z);let wet=false;
 if(w&&P.y-p.r<w[2]){wet=true;const sub=clamp((w[2]-P.y+p.r)/(p.r*2),0,1);v.y+=36*sub*dt;v.multiplyScalar(1-2.2*dt);v.x+=w[4]*4*dt;v.z+=w[5]*4*dt;if(!p.wet)splash(P.x,w[2],P.z,clamp(-v.y/6,.3,1.5))}p.wet=wet;
 P.addScaledVector(v,dt);
-let g=at(P.x,P.z);for(const F of frames){if(Math.abs(F.x-P.x)>40||Math.abs(F.z-P.z)>40)continue;const q2=loc(F,P.x,P.z);for(const fn of F.floors){const h=fn(...q2);if(h!==null&&F.y+h<P.y&&F.y+h>g)g=F.y+h}
+let g=groundAt(P.x,P.z);for(const F of frames){if(Math.abs(F.x-P.x)>40||Math.abs(F.z-P.z)>40)continue;const q2=loc(F,P.x,P.z);for(const fn of F.floors){const h=fn(...q2);if(h!==null&&F.y+h<P.y&&F.y+h>g)g=F.y+h}
 for(const k of F.walls){if(!k.on||P.y<k.y0-.5||P.y>k.y1)continue;let[a,b]=loc(F,P.x,P.z);const px=k.hw+p.r-Math.abs(a-k.x),pz=k.hd+p.r-Math.abs(b-k.z);if(px>0&&pz>0){if(px<pz)a+=a<k.x?-px:px;else b+=b<k.z?-pz:pz;[P.x,P.z]=toW(F,a,b);v.x*=-.5;v.z*=-.5}}}
 if(P.y-p.r<g){P.y=g+p.r;v.y=v.y<-3?-v.y*.35:0;const fr=1-3*dt;v.x*=fr;v.z*=fr;if(!wet&&v.length()<.4){v.set(0,0,0);p.sleep=true}}
 p.m.rotation.x+=v.z*dt/p.r*.7;p.m.rotation.z-=v.x*dt/p.r*.7}

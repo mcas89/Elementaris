@@ -27,7 +27,7 @@ let cur=null;function play(n){if(cur===n)return;const a=acts[n].reset().play();i
 play('idle');return{play,acts,mixer,rig,get cur(){return cur}}})();
 // ===== FÍSICA E ESTADOS DO PERSONAGEM =====
 let landT=0,castT=0,rollT=0,correr=false,face=Math.PI,lastX=0,lastZ=0,wasJump=false,wasCast=false,wasRoll=false;
-function jump(){if(!walk||noAr||swim||rollT>0)return;noAr=true;vy=8;castT=0}
+function jump(){if(!walk||noAr||swim||rollT>0)return;noAr=true;const depth=at(hero.x,hero.z)-hero.y;vy=depth>.5?clamp(Math.sqrt(2*22*(depth+.8)),8,16):8;castT=0}
 function cast(){if(!walk||noAr||swim||rollT>0)return;castT=2.2;anim.acts.cast.timeScale=2}
 function roll(){if(!walk||noAr||swim||rollT>0)return;rollT=1.25;castT=0;landT=0;if(anim.acts.dive)anim.acts.dive.timeScale=2}
 function heroStep(dt){if(!(dt>0))return;
