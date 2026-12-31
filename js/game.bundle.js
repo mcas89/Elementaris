@@ -1065,9 +1065,9 @@ C.bones.forEach(([n,p],k)=>(p<0?arm:bones[p]).add(bones[k]));
 const inv=get('inv',Float32Array);mesh.bind(new THREE.Skeleton(bones,bones.map((b,k)=>new THREE.Matrix4().fromArray(inv,k*16))),new THREE.Matrix4());
 mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;rig.add(mesh);
 const mixer=new THREE.AnimationMixer(avatar),acts={};
-for(const n in C.clips){const len=C.clips[n],times=Float32Array.from({length:len},(_,i)=>i/24),q=get(n+'q',Int16Array),p=get(n+'p',Float32Array),tr=[];
-C.bones.forEach((b,k)=>tr.push(new THREE.QuaternionKeyframeTrack('b'+k+'.quaternion',times,Float32Array.from(q.subarray(k*len*4,(k+1)*len*4),v=>v/32767))));
-C.mov.forEach((k,m)=>tr.push(new THREE.VectorKeyframeTrack('b'+k+'.position',times,p.slice(m*len*3,(m+1)*len*3))));
+for(const n in C.clips){const len=C.clips[n],isIdle=n=='idle',times=isIdle?Float32Array.from([0,1]):Float32Array.from({length:len},(_,i)=>i/24),q=get(n+'q',Int16Array),p=get(n+'p',Float32Array),tr=[];
+C.bones.forEach((b,k)=>{const o=k*len*4,d=isIdle?[q[o],q[o+1],q[o+2],q[o+3],q[o],q[o+1],q[o+2],q[o+3]]:q.subarray(o,o+len*4);tr.push(new THREE.QuaternionKeyframeTrack('b'+k+'.quaternion',times,Float32Array.from(d,v=>v/32767)))});
+C.mov.forEach((k,m)=>{const o=m*len*3,d=isIdle?[p[o],p[o+1],p[o+2],p[o],p[o+1],p[o+2]]:p.slice(o,o+len*3);tr.push(new THREE.VectorKeyframeTrack('b'+k+'.position',times,Float32Array.from(d)))});
 const a=acts[n]=mixer.clipAction(new THREE.AnimationClip(n,-1,tr));if(n=='jump'||n=='land'||n=='cast'){a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true}}
 let cur=null;function play(n){if(cur===n)return;const a=acts[n].reset().play();if(cur)a.crossFadeFrom(acts[cur],.18,false);cur=n}
 play('idle');return{play,acts,mixer,rig,get cur(){return cur}}})();
