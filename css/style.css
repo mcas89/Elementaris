@@ -337,3 +337,10 @@ body.playing #pad{display:block}
 
 #ctrl .pow-4{right:96px;bottom:82px;width:60px;height:60px;font-size:10px}
 @media (max-height:430px){#ctrl .pow-4{right:90px;bottom:72px;width:56px;height:56px}}
+
+/* ===== Carregar (poder 2) e recarga (poder 3) ===== */
+#ctrl .pow-orb{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#ctrl .pow-3.recarregando{
+  background:conic-gradient(rgba(0,0,0,.82) var(--rec),rgba(13,20,30,.55) 0);
+  border-style:solid;border-color:#666;color:#fff;font-size:18px;
+}

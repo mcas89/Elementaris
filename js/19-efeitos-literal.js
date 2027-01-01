@@ -53,8 +53,8 @@ function particulas(dt){uE.value=opts.altura()/2;
    position.setXYZ(n,o.p.x,o.p.y,o.p.z);cor.setXYZW(n,o.c.r,o.c.g,o.c.b,fumo?k*.55:Math.min(1,k*1.8));dado.setXYZ(n,o.s*(fumo?2-k:.35+.65*k),o.tex,o.r);L[n++]=o}
   L.length=n;sis.g.setDrawRange(0,n);position.needsUpdate=cor.needsUpdate=dado.needsUpdate=true}}
 let X=null;const EY=new T.Vector3(0,1,0),ALC=10;
-const aoMundo=p=>p.clone().applyAxisAngle(EY,X.yaw).add(X.o);
-const girarV=v=>new T.Vector3(...v).applyAxisAngle(EY,X.yaw).toArray();
+const aoMundo=p=>{const q=p.clone();if(X.k>1)q.sub(X.c).multiplyScalar(X.k).add(X.c);return q.applyAxisAngle(EY,X.yaw).add(X.o)}; // k: poder carregado
+const girarV=v=>new T.Vector3(...v).multiplyScalar(X.k||1).applyAxisAngle(EY,X.yaw).toArray();
 /* distância percorrida (perde velocidade no fim) e força restante */
 const anda=(t,d)=>ALC*(1-Math.pow(1-Math.min(1,t/d),1.7));
 const some=(t,d)=>Math.max(.05,Math.min(1,(1-t/d)/.35));

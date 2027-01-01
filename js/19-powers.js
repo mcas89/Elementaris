@@ -132,13 +132,21 @@ const _pw = mod('poderes', () => {
 
   let activeCast = null, defEl = 0, defT = 0, hitT = 0, hitEl = 0, time = 0, lastT = 0;
 
+  // Poder 3 (mais forte): recarga. Poder 2 (médio): segurar o botão carrega.
+  const RECARGA = 10000, CARGA_MAX = 2;
+  let prontoEm = 0;
+  const falta = () => Math.max(0, prontoEm - performance.now());
+  const soltar = () => { if (activeCast) activeCast.segurando = false; };
+
   function startCast(idxOverride) {
     if (!walk || noAr || swim || rollT > 0 || activeCast) return false;
+    const pedido = typeof idxOverride === 'number' && idxOverride >= 0 && idxOverride < 3 ? idxOverride : powIdx;
+    if (pedido === 2 && falta() > 0) return false;
     if (typeof idxOverride === 'number' && idxOverride >= 0 && idxOverride < 3) powIdx = idxOverride;
     const e = EL[elIdx];
     const p = e.p[powIdx];
     mem = {};
-    activeCast = { p, t: 0, saiu: false, cor: new THREE.Color(e.cor), elIdx, powIdx };
+    activeCast = { p, carga: 0, segurando: false, t: 0, saiu: false, cor: new THREE.Color(e.cor), elIdx, powIdx };
     renderUI();
     return true;
   }
@@ -164,6 +172,10 @@ const _pw = mod('poderes', () => {
 
     const e = EL[activeCast.elIdx];
     activeCast.t += dt;
+    if (activeCast.segurando) { // fica na pose de preparo enquanto o botão está apertado
+      activeCast.t = Math.min(activeCast.t, 0.54);
+      activeCast.carga = Math.min(1, activeCast.carga + dt / CARGA_MAX);
+    }
     const t = activeCast.t;
     const [, tipo, prep, solta] = activeCast.p;
 
@@ -179,19 +191,21 @@ const _pw = mod('poderes', () => {
     const base = { o: avatar.position.clone(), yaw: face };
     const [m, d] = maos(base);
     if (t < 0.68) {
-      for (const h of [m, d]) spray(paraMundo(h, base), activeCast.cor, 2, 0.5, 0.16, 0.25);
+      const c = activeCast.carga;
+      for (const h of [m, d]) spray(paraMundo(h, base), activeCast.cor, 2 + Math.round(c * 6), 0.5 + c * 0.6, 0.16 + c * 0.3, 0.25);
     } else if (!activeCast.saiu) {
       activeCast.saiu = true;
-      const n = activeCast.powIdx;
+      const n = activeCast.powIdx, carga = activeCast.carga;
+      if (n === 2) prontoEm = performance.now() + RECARGA;
       const o = tipo == 'bola' || tipo == 'raios' ? d : m.clone().lerp(d, 0.5);
       const frente = V(0, 0, 1).applyAxisAngle(V(0, 1, 0), face);
-      fx.push({ m: [0.8, 1.1, 1.4][n], tipo, f: E[tipo], o, c: activeCast.cor, t: 0, base,
+      fx.push({ m: [0.8, 1.1, 1.4][n] * (1 + carga * 0.5), k: 1 + carga * 0.8, tipo, f: E[tipo], o, c: activeCast.cor, t: 0, base,
         vel: AREA.includes(tipo) || SEGUE.includes(tipo) ? 0 : Math.max(0, vel.dot(frente)), frente });
       const w = paraMundo(o, base);
       glow.color.copy(activeCast.cor);
       glow.position.copy(w);
       glow.intensity = 15 + n * 15;
-      choqueOnda(w, activeCast.cor, 0.5 + n * 0.3);
+      choqueOnda(w, activeCast.cor, (0.5 + n * 0.3) * (1 + carga));
       for (let i = 0; i < 5 + n * 3; i++) {
         const dir = V(ef.rnd(2), ef.rnd(2), ef.rnd(2)).normalize().multiplyScalar(0.5 + n * 0.3);
         tubo([w.clone(), w.clone().add(dir)], 0.05 + n * 0.02, activeCast.cor, 0.7, 0.3);
@@ -229,10 +243,11 @@ const _pw = mod('poderes', () => {
 
   function setPower(j, autoCast) {
     if (j < 0 || j >= 3) return;
+    if (j === 2 && falta() > 0) return;
     if (noAr || swim || rollT > 0) return;
     powIdx = j;
     renderUI();
-    if (autoCast && walk) startCast(j);
+    if (autoCast && walk && startCast(j) && j === 1) activeCast.segurando = true;
   }
 
   globalThis.selectElement = setElement;
@@ -265,6 +280,31 @@ const _pw = mod('poderes', () => {
     else if (e.code === 'Digit3') setPower(2, true);
     else if (e.code === 'Digit4') globalThis.triggerDefensePose();
   });
+  addEventListener('keyup', e => { if (e.code === 'Digit2') soltar(); });
+  addEventListener('blur', soltar);
+  const botaoMedio = document.querySelector('[data-pow="1"]');
+  if (botaoMedio) {
+    let dedo = null;
+    botaoMedio.addEventListener('pointerdown', e => { dedo = e.pointerId; botaoMedio.setPointerCapture(dedo); });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'])
+      botaoMedio.addEventListener(ev, e => { if (e.pointerId === dedo) { dedo = null; soltar(); } });
+    botaoMedio.addEventListener('contextmenu', e => e.preventDefault());
+  }
+
+  // Botão do poder forte: mostra a contagem enquanto recarrega
+  const botaoForte = document.querySelector('[data-pow="2"]');
+  let mostrado = -1;
+  function recargaUI() {
+    const ms = falta(), s = Math.ceil(ms / 1000);
+    botaoForte.style.setProperty('--rec', (ms / RECARGA * 360) + 'deg');
+    const nome = s ? s + 's' : EL[elIdx].p[2][0], lbl = botaoForte.querySelector('.pn');
+    if (lbl.textContent !== nome) lbl.textContent = nome;
+    if (s !== mostrado) {
+      mostrado = s;
+      botaoForte.classList.toggle('recarregando', s > 0);
+      botaoForte.setAttribute('aria-disabled', s > 0);
+    }
+  }
 
   renderUI();
 
@@ -272,6 +312,7 @@ const _pw = mod('poderes', () => {
   return t => {
     const dt = lastT ? Math.min((t - lastT) / 1000, 0.05) : 0;
     lastT = t;
+    recargaUI();
     if (!dt) return;
     vel.copy(avatar.position).sub(antesPos).divideScalar(dt); vel.y = 0;
     if (vel.length() > 40) vel.set(0, 0, 0); // teleporte
@@ -284,6 +325,8 @@ const _pw = mod('poderes', () => {
         const [m, d] = maos(f.base);
         f.o = f.tipo == 'raios' ? d : m.lerp(d, 0.5);
       } else if (f.vel) f.base.o.addScaledVector(f.frente, f.vel * dt);
+      f.base.k = f.k;
+      f.base.c = f.tipo === 'onda' ? V() : f.o; // a onda cresce a partir do chão; os outros, das mãos
       ef.base = f.base;
       ef.M = f.m * (0.25 + 0.75 * ef.some(f.t, DUR[f.tipo]));
       const fim = f.f(f.o, f.c, f.t);

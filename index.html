@@ -10,7 +10,7 @@
 <meta name="description" content="Mundo 3D navegável de ELEMENTARIS, um RPG de fantasia. Mapa de 2 km com praça central e quatro aldeias elementais.">
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=7">
+<link rel="stylesheet" href="css/style.css?v=8">
 </head>
 <body>
 
@@ -260,7 +260,7 @@ async function loadGame() {
 
   await new Promise((resolve, reject) => {
     const s = document.createElement('script');
-    s.src = 'js/game.bundle.js?v=12';
+    s.src = 'js/game.bundle.js?v=13';
     s.onload = resolve;
     s.onerror = () => reject(new Error('Falha ao carregar js/game.bundle.js'));
     document.body.appendChild(s);
