@@ -6,25 +6,50 @@
 const $=id=>document.getElementById(id);let walk=false,yaw=0,pitch=1.05,dist=2600,q=1;const focus=V(0,0,0),hero=V(0,95,0),keys={},pts=new Map();let vy=0,noAr=false;
 // ===== PERSONAGEM =====
 const avatar=new THREE.Group();avatar.visible=false;scene.add(avatar);
-const anim=(()=>{const C=JSON.parse(document.getElementById('heroData').textContent),raw=atob(C.bin),u8=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)u8[i]=raw.charCodeAt(i);
-const get=(n,T)=>new T(u8.buffer,C.sec[n][0],C.sec[n][1]),A=(n,T,s,norm)=>new THREE.BufferAttribute(get(n,T),s,norm),geo=new THREE.BufferGeometry();
-geo.setAttribute('position',A('pos',Float32Array,3));geo.setAttribute('normal',A('nor',Int16Array,3,true));geo.setAttribute('uv',A('uv',Uint16Array,2,true));
-geo.setAttribute('skinIndex',A('j',Uint8Array,4));geo.setAttribute('skinWeight',A('w',Uint8Array,4,true));geo.setIndex(A('i',Uint16Array,1));
-const maps={},tl=new THREE.TextureLoader();for(const k in C.tex)maps[k]=tl.load(C.tex[k]);
-const mesh=new THREE.SkinnedMesh(geo,new THREE.MeshStandardMaterial(Object.assign({skinning:true,metalness:0,roughness:1},maps)));
-const rig=new THREE.Group();rig.scale.setScalar(1.8/.981);avatar.add(rig);
-const arm=new THREE.Group();arm.rotation.x=-Math.PI/2;rig.add(arm);
-const bones=C.bones.map(([n,p,t],k)=>{const b=new THREE.Bone();b.name='b'+k;b.position.fromArray(t);return b});
-const boneMap={};C.bones.forEach(([n,p],k)=>{boneMap[n]=bones[k];(p<0?arm:bones[p]).add(bones[k])});
-const inv=get('inv',Float32Array);mesh.bind(new THREE.Skeleton(bones,bones.map((b,k)=>new THREE.Matrix4().fromArray(inv,k*16))),new THREE.Matrix4());
-mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;rig.add(mesh);
-const mixer=new THREE.AnimationMixer(avatar),acts={};
-for(const n in C.clips){const len=C.clips[n],isIdle=n=='idle',times=isIdle?Float32Array.from([0,1]):Float32Array.from({length:len},(_,i)=>i/24),q=get(n+'q',Int16Array),p=get(n+'p',Float32Array),tr=[];
-C.bones.forEach((b,k)=>{const o=k*len*4,d=isIdle?[q[o],q[o+1],q[o+2],q[o+3],q[o],q[o+1],q[o+2],q[o+3]]:q.subarray(o,o+len*4);tr.push(new THREE.QuaternionKeyframeTrack('b'+k+'.quaternion',times,Float32Array.from(d,v=>v/32767)))});
-C.mov.forEach((k,m)=>{const o=m*len*3,d=isIdle?[p[o],p[o+1],p[o+2],p[o],p[o+1],p[o+2]]:p.slice(o,o+len*3);tr.push(new THREE.VectorKeyframeTrack('b'+k+'.position',times,Float32Array.from(d)))});
-const a=acts[n]=mixer.clipAction(new THREE.AnimationClip(n,-1,tr));if(n=='jump'||n=='land'||n=='cast'||n=='dive'){a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true}}
-let cur=null;function play(n){if(cur===n)return;const a=acts[n].reset().play();if(cur)a.crossFadeFrom(acts[cur],.18,false);cur=n}
-play('idle');mixer.update(0);return{play,acts,mixer,rig,arm,bones,boneMap,get cur(){return cur}}})();
+const anim=(()=>{
+const C=JSON.parse(document.getElementById('heroData').textContent);
+const raw=atob(C.bin),u8=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)u8[i]=raw.charCodeAt(i);
+const get=(n,T)=>new T(u8.buffer,C.sec[n][0],C.sec[n][1]);
+
+// Usa o modelo EXATO hero.fbx (extraído de elementaris_efeitos.html, escala altura = 1.8)
+const rig=new THREE.Group();
+const obj=window.__heroFbxObj;
+rig.add(obj);
+avatar.add(rig);
+
+const boneMap={},bones=[];
+obj.traverse(n=>{if(n.isBone){boneMap[n.name]=n;bones.push(n)}});
+
+// Animações: locomoção (idle, walk, run, jump, land, swim, dive) do heroData.json no mesmo esqueleto de 78 ossos
+const mixer=new THREE.AnimationMixer(obj),acts={};
+for(const n in C.clips){
+  const len=C.clips[n],isIdle=n=='idle';
+  const times=isIdle?Float32Array.from([0,1]):Float32Array.from({length:len},(_,i)=>i/24);
+  const q=get(n+'q',Int16Array),p=get(n+'p',Float32Array),tr=[];
+  C.bones.forEach(([bName],k)=>{
+    const bone=boneMap[bName];if(!bone)return;
+    const o=k*len*4,d=isIdle?[q[o],q[o+1],q[o+2],q[o+3],q[o],q[o+1],q[o+2],q[o+3]]:q.subarray(o,o+len*4);
+    tr.push(new THREE.QuaternionKeyframeTrack(bone.name+'.quaternion',times,Float32Array.from(d,v=>v/32767)));
+  });
+  C.mov.forEach((k,m)=>{
+    const bone=boneMap[C.bones[k][0]];if(!bone)return;
+    const o=m*len*3,d=isIdle?[p[o],p[o+1],p[o+2],p[o],p[o+1],p[o+2]]:p.slice(o,o+len*3);
+    tr.push(new THREE.VectorKeyframeTrack(bone.name+'.position',times,Float32Array.from(d)));
+  });
+  const a=acts[n]=mixer.clipAction(new THREE.AnimationClip(n,-1,tr));
+  if(n=='jump'||n=='land'||n=='cast'||n=='dive'){a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true}
+}
+// Clipes de queda do próprio FBX (defeat_03 e fall)
+const fbxQuedas=['defeat_03','fall'].map(nm=>obj.animations.find(a=>a.name.startsWith(nm))).filter(Boolean);
+fbxQuedas.forEach((clip,idx)=>{
+  const key=idx?'fall_fbx':'defeat_03';
+  const a=acts[key]=mixer.clipAction(clip);
+  a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true;
+});
+
+let cur=null;function play(n){if(cur===n||!acts[n])return;const a=acts[n].reset().play();if(cur&&acts[cur])a.crossFadeFrom(acts[cur],.18,false);cur=n}
+play('idle');mixer.update(0);
+return{play,acts,mixer,rig,obj,bones,boneMap,fbxQuedas,get cur(){return cur}}})();
 // ===== FÍSICA E ESTADOS DO PERSONAGEM =====
 let landT=0,castT=0,rollT=0,correr=false,face=Math.PI,lastX=0,lastZ=0,wasJump=false,wasCast=false,wasRoll=false;
 // Estado do analógico: direção normalizada (inX, inY) e suavização de velocidade

@@ -111,9 +111,9 @@ for(const[x,z,h]of todo)stamp(x,z,w/2+14,(k,d)=>{if(wet[k]&&d>7)return;H[k]=mix(
 // ===== CENA =====
 const isMob=typeof navigator!=='undefined'&&((typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches)||/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent||''));
 const ren=new THREE.WebGLRenderer({antialias:!isMob,powerPreference:'high-performance'});document.body.prepend(ren.domElement);
-const hemi=new THREE.HemisphereLight(0xdcecff,0x4a4232,.75),scene=new THREE.Scene();scene.background=new THREE.Color(0x8fb4c9);
+const hemi=new THREE.HemisphereLight(0xdcecff,0x4a4232,.75*Math.PI),scene=new THREE.Scene();scene.background=new THREE.Color(0x8fb4c9);
 const cam=new THREE.PerspectiveCamera(55,1,1,14000),fog=new THREE.Fog(0x8fb4c9,200,900);
-scene.add(hemi);const sun=new THREE.DirectionalLight(0xffe2b5,.8);sun.position.set(-1,1.3,.5);scene.add(sun);
+scene.add(hemi);const sun=new THREE.DirectionalLight(0xffe2b5,.8*Math.PI);sun.position.set(-1,1.3,.5);scene.add(sun);
 // Texturas procedurais (0 solo/rocha, 1 alvenaria, 2 madeira, 3 água)
 const CUT2={value:null},CUT={value:null},lid={value:0},SUN={value:new THREE.Vector3(-1,1.3,.5).normalize()},HZ={value:new THREE.Color()},ZE={value:new THREE.Color()},CL={value:new THREE.Color()};
 function tex(m,k){m.userData.k=k;m.onBeforeCompile=s=>{s.uniforms.uK={value:k};s.uniforms.uL=lid;s.uniforms.uSun=SUN;s.uniforms.uCut=CUT;s.uniforms.uCut2=CUT2;
@@ -600,7 +600,7 @@ for(const F of CAVES)for(const s of[-6,6]){const[x,z]=toW(F,s,5);posts.push([x,a
 for(const[x,y,z]of posts)LAMPS.push([x,y+4.3,z]);
 {const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(LAMPS.flat(),3));const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d'),gr=x.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'#fff');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,32,32);
 scene.add(glows=new THREE.Points(g,new THREE.PointsMaterial({map:new THREE.CanvasTexture(c),color:0xffb14a,size:3,transparent:true,opacity:.7,blending:THREE.AdditiveBlending,depthWrite:false})))}
-const pool=[0,1,2,3,4,5].map(()=>{const l=new THREE.PointLight(0xffb560,0,26);scene.add(l);return l});
+const pool=[0,1,2,3,4,5].map(()=>{const l=new THREE.PointLight(0xffb560,0,26,0);scene.add(l);return l});
 ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;sun.castShadow=true;scene.add(sun.target);
 {const s=sun.shadow,ms=isMob?1024:2048;s.mapSize.set(ms,ms);Object.assign(s.camera,{left:-90,right:90,top:90,bottom:-90,near:1,far:600});s.camera.updateProjectionMatrix();s.bias=-.0004;s.normalBias=.6}
 const clip=new THREE.Plane(new THREE.Vector3(0,1,0),1e5);ren.clippingPlanes=[clip];
@@ -630,8 +630,8 @@ function daylight(t){const v=$('h').value,h=v=='auto'?(10+t/15000)%24:+v,a=(h-6)
 night=1-day;SUN.value.set(-Math.cos(a)*sg,Math.max(.18,e*sg),.45).normalize();
 col3(0x17213d,0xaecbe0,0xf0a06a,day,dk*.8,HZ.value);col3(0x050a1c,0x2e66b0,0x4a4a8a,day,dk*.6,ZE.value);col3(0x343f62,0xffffff,0xffb185,day,dk*.8,CL.value);
 fog.color.copy(HZ.value);scene.background.copy(HZ.value);
-col3(0x7f9be0,0xffedcc,0xff9a50,day,dk,sun.color);sun.intensity=mix(.28,.95,day);
-col3(0x536aa8,0xcfe4ff,0xd9a8c0,day,dk*.6,hemi.color);hemi.intensity=mix(.48,.7,day);
+col3(0x7f9be0,0xffedcc,0xff9a50,day,dk,sun.color);sun.intensity=mix(.28,.95,day)*Math.PI;
+col3(0x536aa8,0xcfe4ff,0xd9a8c0,day,dk*.6,hemi.color);hemi.intensity=mix(.48,.7,day)*Math.PI;
 if(glows)glows.material.opacity=.15+.75*night}
 
 // ========== 08-wind.js ==========
@@ -1068,25 +1068,50 @@ const wh=ray.intersectObjects(waters)[0];if(wh){const q3=wh.point;splash(q3.x,q3
 const $=id=>document.getElementById(id);let walk=false,yaw=0,pitch=1.05,dist=2600,q=1;const focus=V(0,0,0),hero=V(0,95,0),keys={},pts=new Map();let vy=0,noAr=false;
 // ===== PERSONAGEM =====
 const avatar=new THREE.Group();avatar.visible=false;scene.add(avatar);
-const anim=(()=>{const C=JSON.parse(document.getElementById('heroData').textContent),raw=atob(C.bin),u8=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)u8[i]=raw.charCodeAt(i);
-const get=(n,T)=>new T(u8.buffer,C.sec[n][0],C.sec[n][1]),A=(n,T,s,norm)=>new THREE.BufferAttribute(get(n,T),s,norm),geo=new THREE.BufferGeometry();
-geo.setAttribute('position',A('pos',Float32Array,3));geo.setAttribute('normal',A('nor',Int16Array,3,true));geo.setAttribute('uv',A('uv',Uint16Array,2,true));
-geo.setAttribute('skinIndex',A('j',Uint8Array,4));geo.setAttribute('skinWeight',A('w',Uint8Array,4,true));geo.setIndex(A('i',Uint16Array,1));
-const maps={},tl=new THREE.TextureLoader();for(const k in C.tex)maps[k]=tl.load(C.tex[k]);
-const mesh=new THREE.SkinnedMesh(geo,new THREE.MeshStandardMaterial(Object.assign({skinning:true,metalness:0,roughness:1},maps)));
-const rig=new THREE.Group();rig.scale.setScalar(1.8/.981);avatar.add(rig);
-const arm=new THREE.Group();arm.rotation.x=-Math.PI/2;rig.add(arm);
-const bones=C.bones.map(([n,p,t],k)=>{const b=new THREE.Bone();b.name='b'+k;b.position.fromArray(t);return b});
-const boneMap={};C.bones.forEach(([n,p],k)=>{boneMap[n]=bones[k];(p<0?arm:bones[p]).add(bones[k])});
-const inv=get('inv',Float32Array);mesh.bind(new THREE.Skeleton(bones,bones.map((b,k)=>new THREE.Matrix4().fromArray(inv,k*16))),new THREE.Matrix4());
-mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;rig.add(mesh);
-const mixer=new THREE.AnimationMixer(avatar),acts={};
-for(const n in C.clips){const len=C.clips[n],isIdle=n=='idle',times=isIdle?Float32Array.from([0,1]):Float32Array.from({length:len},(_,i)=>i/24),q=get(n+'q',Int16Array),p=get(n+'p',Float32Array),tr=[];
-C.bones.forEach((b,k)=>{const o=k*len*4,d=isIdle?[q[o],q[o+1],q[o+2],q[o+3],q[o],q[o+1],q[o+2],q[o+3]]:q.subarray(o,o+len*4);tr.push(new THREE.QuaternionKeyframeTrack('b'+k+'.quaternion',times,Float32Array.from(d,v=>v/32767)))});
-C.mov.forEach((k,m)=>{const o=m*len*3,d=isIdle?[p[o],p[o+1],p[o+2],p[o],p[o+1],p[o+2]]:p.slice(o,o+len*3);tr.push(new THREE.VectorKeyframeTrack('b'+k+'.position',times,Float32Array.from(d)))});
-const a=acts[n]=mixer.clipAction(new THREE.AnimationClip(n,-1,tr));if(n=='jump'||n=='land'||n=='cast'||n=='dive'){a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true}}
-let cur=null;function play(n){if(cur===n)return;const a=acts[n].reset().play();if(cur)a.crossFadeFrom(acts[cur],.18,false);cur=n}
-play('idle');mixer.update(0);return{play,acts,mixer,rig,arm,bones,boneMap,get cur(){return cur}}})();
+const anim=(()=>{
+const C=JSON.parse(document.getElementById('heroData').textContent);
+const raw=atob(C.bin),u8=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)u8[i]=raw.charCodeAt(i);
+const get=(n,T)=>new T(u8.buffer,C.sec[n][0],C.sec[n][1]);
+
+// Usa o modelo EXATO hero.fbx (extraído de elementaris_efeitos.html, escala altura = 1.8)
+const rig=new THREE.Group();
+const obj=window.__heroFbxObj;
+rig.add(obj);
+avatar.add(rig);
+
+const boneMap={},bones=[];
+obj.traverse(n=>{if(n.isBone){boneMap[n.name]=n;bones.push(n)}});
+
+// Animações: locomoção (idle, walk, run, jump, land, swim, dive) do heroData.json no mesmo esqueleto de 78 ossos
+const mixer=new THREE.AnimationMixer(obj),acts={};
+for(const n in C.clips){
+  const len=C.clips[n],isIdle=n=='idle';
+  const times=isIdle?Float32Array.from([0,1]):Float32Array.from({length:len},(_,i)=>i/24);
+  const q=get(n+'q',Int16Array),p=get(n+'p',Float32Array),tr=[];
+  C.bones.forEach(([bName],k)=>{
+    const bone=boneMap[bName];if(!bone)return;
+    const o=k*len*4,d=isIdle?[q[o],q[o+1],q[o+2],q[o+3],q[o],q[o+1],q[o+2],q[o+3]]:q.subarray(o,o+len*4);
+    tr.push(new THREE.QuaternionKeyframeTrack(bone.name+'.quaternion',times,Float32Array.from(d,v=>v/32767)));
+  });
+  C.mov.forEach((k,m)=>{
+    const bone=boneMap[C.bones[k][0]];if(!bone)return;
+    const o=m*len*3,d=isIdle?[p[o],p[o+1],p[o+2],p[o],p[o+1],p[o+2]]:p.slice(o,o+len*3);
+    tr.push(new THREE.VectorKeyframeTrack(bone.name+'.position',times,Float32Array.from(d)));
+  });
+  const a=acts[n]=mixer.clipAction(new THREE.AnimationClip(n,-1,tr));
+  if(n=='jump'||n=='land'||n=='cast'||n=='dive'){a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true}
+}
+// Clipes de queda do próprio FBX (defeat_03 e fall)
+const fbxQuedas=['defeat_03','fall'].map(nm=>obj.animations.find(a=>a.name.startsWith(nm))).filter(Boolean);
+fbxQuedas.forEach((clip,idx)=>{
+  const key=idx?'fall_fbx':'defeat_03';
+  const a=acts[key]=mixer.clipAction(clip);
+  a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true;
+});
+
+let cur=null;function play(n){if(cur===n||!acts[n])return;const a=acts[n].reset().play();if(cur&&acts[cur])a.crossFadeFrom(acts[cur],.18,false);cur=n}
+play('idle');mixer.update(0);
+return{play,acts,mixer,rig,obj,bones,boneMap,fbxQuedas,get cur(){return cur}}})();
 // ===== FÍSICA E ESTADOS DO PERSONAGEM =====
 let landT=0,castT=0,rollT=0,correr=false,face=Math.PI,lastX=0,lastZ=0,wasJump=false,wasCast=false,wasRoll=false;
 // Estado do analógico: direção normalizada (inX, inY) e suavização de velocidade
@@ -1582,536 +1607,269 @@ return t=>{const s=t/1000;L.forEach(p=>{const m=p.m;m.visible=q>0||p.i%2==0;let 
 if(p.sobe){const u=(s*(p.sobe>50?.04:.12)+p.f)%1;y+=u*p.sobe;x+=u*u*p.sobe*.5;o*=Math.sin(u*3.1416);k=.5+u*1.3}else x+=Math.sin(s*.05+p.i)*8;
 m.position.set(x,y,z);m.scale.set(p.w*k,p.h*k,1);m.material.opacity=o*clamp((cam.position.distanceTo(m.position)-20)/60,.12,1)})}});
 
-// ========== 19-powers.js ==========
-// ===== Efeitos Especiais, Poses Procedurais e Poderes Elementais =====
-// Arquivo: js/19-powers.js
-// Extraído e adaptado fielmente de elementaris_efeitos.html (Three.js r128)
+// ========== 19-efeitos-literal.js ==========
+// ===== CÓDIGO LITERAL EXTRAÍDO DE elementaris_efeitos.html =====
+// Não edite manualmente — gerado por script direto de elementaris_efeitos.html
+// Integração: recebe T = THREE 0.160.0, scene, fxGroup (local do personagem), glow
 
+function __createEfeitosModule(opts) {
+const T = opts.T;
+const mainScene = opts.scene;
+let S = opts.fxGroup || mainScene;
+const glow = opts.glow;
+const _origS = S;
+
+const dot=document.createElement('canvas');dot.width=dot.height=64;const g=dot.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);
+gr.addColorStop(0,'#fff');gr.addColorStop(.35,'#fffa');gr.addColorStop(1,'#fff0');g.fillStyle=gr;g.fillRect(0,0,64,64);const tex=new T.CanvasTexture(dot);
+const parts=[];let M=1,tremor=0,corte=0,espelho=false;
+function P(p,c,s=.25,life=.5,v=[0,0,0],grav=0){if(parts.length>1700||corte&&p.z>corte)return;
+ if(espelho){p=V(-p.x,p.y,3.5-p.z);v=[-v[0],v[1],-v[2]]}const m=new T.Sprite(new T.SpriteMaterial({map:tex,color:c,blending:T.AdditiveBlending,depthWrite:false}));m.position.copy(p);s*=M;m.scale.setScalar(s);S.add(m);parts.push({m,v:new T.Vector3(...v),life,max:life,s,grav})}
+const rnd=a=>(Math.random()-.5)*a,V=(x,y,z)=>new T.Vector3(x,y,z);
+const spray=(p,c,n,f,s,life,g=0)=>{for(let i=0;i<n;i++)P(p,c,s,life,[rnd(f),rnd(f),rnd(f)],g)};
+const fx=[],malhas=[],tempo={value:0};
+const VS=`varying vec3 n,v,q;void main(){q=position;n=normalize(normalMatrix*normal);vec4 m=modelViewMatrix*vec4(position,1.);v=-m.xyz;gl_Position=projectionMatrix*m;}`;
+/* modo 0: aura (brilha na borda, com faixas subindo); modo 1: luz volumétrica (densa no centro) */
+const FS=`uniform vec3 cor;uniform float op,t,modo;varying vec3 n,v,q;void main(){float d=abs(dot(normalize(n),normalize(v)));
+float f=pow(1.-d,2.2);float s=pow(.5+.5*sin(q.y*16.-t*7.+sin(q.x*9.+t*3.)*2.+sin(q.z*11.-t*2.)*2.),6.);
+float a=modo<.5?f*1.3+s*.45+.04:pow(d,2.5);gl_FragColor=vec4(cor*(1.+f),a*op);}`;
+const aura=(c,modo=0,op=1)=>new T.ShaderMaterial({uniforms:{cor:{value:new T.Color(c)},op:{value:op},t:tempo,modo:{value:modo}},vertexShader:VS,fragmentShader:FS,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:modo?T.FrontSide:T.DoubleSide});
+function solta(m,vida,cresce,op){S.add(m);malhas.push({m,vida,max:vida,cresce,op})}
+function tubo(pts,r,c,op,vida){const cam=new T.CurvePath();for(let i=1;i<pts.length;i++)cam.add(new T.LineCurve3(pts[i-1],pts[i]));
+ solta(new T.Mesh(new T.TubeGeometry(cam,pts.length*3,r,6),aura(c,1,op)),vida,0,op)}
+const anelG=new T.RingGeometry(.82,1,64),cascaG=new T.SphereGeometry(1,32,20);
+function choqueOnda(p,c,tam){const a=aura(c,0,.9);const anel=new T.Mesh(anelG,a);anel.rotation.x=-Math.PI/2;anel.position.set(p.x,.04,p.z);anel.scale.setScalar(.1);solta(anel,.6,tam*1.6,.9);
+ const casca=new T.Mesh(cascaG,aura(c,0,.6));casca.position.copy(p);casca.scale.setScalar(.1);solta(casca,.4,tam,.6)}
+function atualizarMalhas(dt){for(let i=malhas.length-1;i>=0;i--){const o=malhas[i],u=o.m.material.uniforms;o.vida-=dt;const k=Math.max(0,o.vida/o.max);u.op.value=o.op*k;
+ if(o.cresce)o.m.scale.setScalar(.1+o.cresce*(1-k*k));
+ if(o.vida<=0){S.remove(o.m);u&&o.m.material.dispose();if(o.m.geometry!==anelG&&o.m.geometry!==cascaG)o.m.geometry.dispose();malhas.splice(i,1)}}}
+function raio(a,b,c,w=.13){if(malhas.length>90||corte&&a.z>corte&&b.z>corte)return;
+ const pts=[a.clone()];for(let i=1;i<=9;i++){const p=a.clone().lerp(b,i/9);if(i<9)p.add(V(rnd(.34),rnd(.34),rnd(.34)));if(corte&&p.z>corte)break;pts.push(p)}
+ if(pts.length<2)return;if(espelho)pts.forEach(p=>p.set(-p.x,p.y,3.5-p.z));
+ tubo(pts,w*.9*M,c,.55,.12);tubo(pts,w*.16*M,'#ffffff',1,.1)}
+/* tipos de efeito: o = ponto de saída (mãos), t = segundos */
+const E={
+ bola:(o,c,t)=>{const p=o.clone().add(V(0,0,t*6));spray(p,c,6,.6,.45,.3);if(t>.58){spray(p,c,60,5,.4,.6,3);return 1}},
+ rajada:(o,c,t)=>{for(let i=0;i<7;i++)P(o,c,.25,.6,[rnd(1.6),rnd(1.6),6+rnd(2)]);return t>.8},
+ chuva:(o,c,t)=>{for(let i=0;i<5;i++)P(V(rnd(2),3.2,3.5+rnd(1.2)),c,.28,.6,[0,-5,0]);return t>1.3},
+ anel:(o,c,t)=>{for(let i=0;i<36;i++){const a=i/36*6.283;P(V(Math.cos(a)*t*3.5,.2,Math.sin(a)*t*3.5),c,.35,.25,[0,.8,0])}return t>1.05},
+ escudo:(o,c,t)=>{for(let i=0;i<10;i++){const a=t*7+i*.628,y=(i/10+t)%1*1.9;P(V(Math.cos(a)*.75,y,Math.sin(a)*.75),c,.22,.35)}return t>1.8},
+ torre:(o,c,t)=>{const z=Math.min(3.5,1.5+t*2.5);for(let i=0;i<34;i++){const y=Math.random()*4.5,a=t*26+y*3+(i%3)*2.1,r=.2+y*.33+rnd(.15),s=Math.sin(a),k=Math.cos(a);
+  P(V(k*r,y,z+s*r),i%5?c:'#ffffff',.25+y*.07,.14,[-s*6,1.5,k*6])}
+  for(let i=0;i<3;i++){const a=t*15+i*2.1;P(V(Math.cos(a)*1.1,.1+Math.random(),z+Math.sin(a)*1.1),'#a8957a',.16,.5,[-Math.sin(a)*5,2,Math.cos(a)*5],3)}tremor=.07;return t>2},
+ canhao:(o,c,t)=>{const z=.4+t*6;for(let i=0;i<30;i++){const a=i/30*6.283+t*18,r=.2+t*.7;P(V(Math.cos(a)*r,1.15+Math.sin(a)*r,z),c,.25,.2)}spray(V(0,1.15,z),'#ffffff',8,.5,.5,.2);if(t>.55){spray(V(0,1.15,3.5),c,60,8,.35,.4);return 1}},
+ raios:(o,c,t)=>{raio(o,V(rnd(.6),.9+rnd(.6),3.5),c);return t>.5},
+ meteoros:(o,c,t)=>{for(let i=0;i<5;i++){const u=(t-i*.18)/.55,x=Math.sin(i*2.4);if(u<0)continue;
+  if(u<1){const p=V(x*1.6,4.2,1.2).lerp(V(x*.6,.2,3.5),u*u);P(p,'#fff1b0',.4,.1);spray(p,c,6,.5,.55,.35)}
+  else if(u<1.07){spray(V(x*.6,.2,3.5),c,22,4,.45,.5,6);tremor=.12}}return t>1.4},
+ onda:(o,c,t)=>{for(let x=-1.2;x<=1.2;x+=.16){const y=.65*Math.cos(x);P(V(x,y*Math.random(),.5+t*4),c,.34,.22);P(V(x,y,.65+t*4),'#e8f7ff',.18,.25,[0,.5,1],4)}return t>.95},
+ tsunami:(o,c,t)=>{const alt=Math.min(1,t*2)*2.3,z=.4+t*3.2;for(let i=0;i<85;i++){const x=rnd(4.8),u=Math.random(),hx=alt*Math.cos(x*.55)*(1+.14*Math.sin(x*3.5+t*11)),frente=z-x*x*.13+(1-Math.cos(u*2.6))*.4;
+   P(V(x,Math.max(.05,hx*Math.sin(u*1.9)),frente),u>.85?'#bfe8ff':u>.4?c:'#0d5fd0',.48,.16)}
+  for(let i=0;i<8;i++){const x=rnd(4);P(V(x,alt*Math.cos(x*.55)*.85,z-x*x*.13+.8),'#ffffff',.14,.6,[rnd(1),1.5+Math.random(),2+Math.random()*2],7)}tremor=.05;return t>1.35},
+ esfera:(o,c,t)=>{const p=o.clone().lerp(V(0,1.1,3.5),Math.min(1,t/.85));P(p,'#ffffff',.5,.08);spray(p,c,5,.35,.6,.18);
+  for(let i=0;i<2;i++)raio(p,p.clone().add(V(rnd(1.4),rnd(1.4),rnd(1.4))),c);if(t>.85){spray(p,c,50,5,.35,.5);return 1}},
+ ceu:(o,c,t)=>{for(let n=0;n<2;n++)P(V(rnd(3.5),4.6+rnd(.4),3.5+rnd(2.5)),'#3b2a66',1.2,.4);
+  if(t>.2&&Math.random()<.75){const p=V(rnd(2.4),0,3.5+rnd(2));if(Math.random()<.4)p.set(0,.9,3.5);const topo=V(p.x+rnd(1.5),4.6,p.z+rnd(1));
+   raio(topo,p,'#ffffff',.12);raio(topo,p,c,.34);const meio=topo.clone().lerp(p,.5);raio(meio,meio.clone().add(V(rnd(2.5),-1.2,rnd(2))),c,.16);
+   spray(p,c,12,5,.28,.4,8);glow.color.set(c);glow.position.set(p.x,1.5,p.z);glow.intensity=60;tremor=.22;S.background.set(0x5a4a8a)}
+  return t>1.8}
+};
 /* pose: braço esquerdo [braço,antebraço], direito [braço,antebraço], [inclina, gira, altura]
    direções: x = para fora do corpo, y = cima, z = frente */
-const _B = (a, b, c) => ({ L: a, R: b, c });
-const _both = (u, f, c) => _B([u, f], [u, f], c);
+const B=(a,b,c)=>({L:a,R:b,c});const both=(u,f,c)=>B([u,f],[u,f],c);
+const EL=[
+{n:'Fogo',cor:'#ff6a1f',g:B([[.4,-.7,.4],[-.1,.5,.8]],[[.4,-.8,.1],[-.1,.4,.9]],[.08,-.25,-.02]),p:[
+ ['Bola de fogo','bola',B([[.3,-.2,.9],[-.2,.1,1]],[[.6,-.2,-.8],[0,.4,.6]],[-.05,-.8,0]),B([[.6,-.6,-.3],[0,.3,.6]],[[-.1,0,1],[-.1,0,1]],[.25,.5,-.05])],
+ ['Lança-chamas','rajada',both([.5,-.5,-.6],[0,.2,.8],[-.15,0,-.08]),both([.1,-.2,1],[-.15,0,1],[.25,0,-.08])],
+ ['Meteoros','meteoros',both([.4,1,0],[-.2,1,0],[-.25,0,.04]),both([.2,-.3,1],[0,-.5,1],[.4,0,-.1])]]},
+{n:'Água',cor:'#2f9bff',g:B([[.7,-.5,.3],[.2,0,1]],[[.5,-.7,.2],[-.6,.1,.7]],[0,.3,-.04]),p:[
+ ['Jato','rajada',B([[.9,0,-.4],[.3,.4,-.2]],[[-.5,-.2,.8],[-.9,.2,.3]],[0,.9,-.05]),both([0,-.1,1],[-.1,0,1],[.15,0,-.05])],
+ ['Onda','onda',both([.8,-.6,-.4],[.6,-.6,0],[.3,0,-.12]),both([.3,0,1],[0,.4,1],[.1,0,-.03])],
+ ['Maremoto','tsunami',both([.4,-1,.1],[0,-.8,.6],[.5,0,-.14]),both([.3,.6,.7],[0,.9,.5],[-.2,0,.02])]]},
+{n:'Ar',cor:'#b8ffe4',g:B([[1,-.6,0],[.9,-.2,.4]],[[1,-.6,0],[.9,-.2,.4]],[-.05,0,.02]),p:[
+ ['Lâmina de vento','bola',B([[.8,-.4,0],[.7,0,.3]],[[.9,.5,-.5],[.5,.8,-.3]],[-.1,-1,0]),B([[.8,-.5,-.3],[.6,-.4,0]],[[-.6,-.3,.8],[-.9,-.4,.4]],[.25,.8,-.04])],
+ ['Canhão de ar','canhao',both([.6,-.5,-.5],[-.3,0,.8],[-.2,0,-.1]),both([.15,-.05,1],[-.15,0,1],[.3,0,-.08])],
+ ['Tornado','torre',both([.9,-.5,.2],[-.5,.2,.9],[.2,-1.2,-.08]),both([.6,.7,.3],[-.2,1,.3],[-.1,1.2,.18])]]},
+{n:'Raio',cor:'#d9a6ff',g:B([[.5,-.8,.2],[-.3,.1,1]],[[.8,-.4,0],[0,1,.3]],[.05,-.4,-.03]),p:[
+ ['Descarga','raios',B([[.5,-.5,.3],[-.8,.1,.6]],[[.7,0,-.7],[-.1,.8,.2]],[0,-.9,0]),B([[.7,-.7,-.2],[.2,-.5,.3]],[[-.15,.05,1],[-.1,0,1]],[.12,.4,-.04])],
+ ['Esfera elétrica','esfera',both([.3,-.4,.8],[-.9,.2,.4],[-.15,0,-.08]),both([.1,-.1,1],[-.2,0,1],[.3,0,-.1])],
+ ['Tempestade','ceu',B([[.5,-.8,0],[.2,-.6,.5]],[[.15,1,0],[0,1,0]],[-.25,0,.08]),B([[.6,-.6,0],[.2,-.4,.5]],[[0,-.2,1],[0,-.6,.8]],[.35,0,-.12])]]}];
 
-const ELEMENTARIS_POWERS = [
-  { id: 'fogo', n: 'Fogo', cor: '#ff6a1f', g: _B([[.4,-.7,.4],[-.1,.5,.8]],[[.4,-.8,.1],[-.1,.4,.9]],[.08,-.25,-.02]), p: [
-    ['Bola de fogo', 'bola',
-      _B([[.3,-.2,.9],[-.2,.1,1]],[[.6,-.2,-.8],[0,.4,.6]],[-.05,-.8,0]),
-      _B([[.6,-.6,-.3],[0,.3,.6]],[[-.1,0,1],[-.1,0,1]],[.25,.5,-.05])],
-    ['Lança-chamas', 'rajada',
-      _both([.5,-.5,-.6],[0,.2,.8],[-.15,0,-.08]),
-      _both([.1,-.2,1],[-.15,0,1],[.25,0,-.08])],
-    ['Meteoros', 'meteoros',
-      _both([.4,1,0],[-.2,1,0],[-.25,0,.04]),
-      _both([.2,-.3,1],[0,-.5,1],[.4,0,-.1])]
-  ]},
-  { id: 'agua', n: 'Água', cor: '#2f9bff', g: _B([[.7,-.5,.3],[.2,0,1]],[[.5,-.7,.2],[-.6,.1,.7]],[0,.3,-.04]), p: [
-    ['Jato', 'rajada',
-      _B([[.9,0,-.4],[.3,.4,-.2]],[[-.5,-.2,.8],[-.9,.2,.3]],[0,.9,-.05]),
-      _both([0,-.1,1],[-.1,0,1],[.15,0,-.05])],
-    ['Onda', 'onda',
-      _both([.8,-.6,-.4],[.6,-.6,0],[.3,0,-.12]),
-      _both([.3,0,1],[0,.4,1],[.1,0,-.03])],
-    ['Maremoto', 'tsunami',
-      _both([.4,-1,.1],[0,-.8,.6],[.5,0,-.14]),
-      _both([.3,.6,.7],[0,.9,.5],[-.2,0,.02])]
-  ]},
-  { id: 'ar', n: 'Ar', cor: '#b8ffe4', g: _B([[1,-.6,0],[.9,-.2,.4]],[[1,-.6,0],[.9,-.2,.4]],[-.05,0,.02]), p: [
-    ['Lâmina de vento', 'bola',
-      _B([[.8,-.4,0],[.7,0,.3]],[[.9,.5,-.5],[.5,.8,-.3]],[-.1,-1,0]),
-      _B([[.8,-.5,-.3],[.6,-.4,0]],[[-.6,-.3,.8],[-.9,-.4,.4]],[.25,.8,-.04])],
-    ['Canhão de ar', 'canhao',
-      _both([.6,-.5,-.5],[-.3,0,.8],[-.2,0,-.1]),
-      _both([.15,-.05,1],[-.15,0,1],[.3,0,-.08])],
-    ['Tornado', 'torre',
-      _both([.9,-.5,.2],[-.5,.2,.9],[.2,-1.2,-.08]),
-      _both([.6,.7,.3],[-.2,1,.3],[-.1,1.2,.18])]
-  ]},
-  { id: 'raio', n: 'Raio', cor: '#d9a6ff', g: _B([[.5,-.8,.2],[-.3,.1,1]],[[.8,-.4,0],[0,1,.3]],[.05,-.4,-.03]), p: [
-    ['Descarga', 'raios',
-      _B([[.5,-.5,.3],[-.8,.1,.6]],[[.7,0,-.7],[-.1,.8,.2]],[0,-.9,0]),
-      _B([[.7,-.7,-.2],[.2,-.5,.3]],[[-.15,.05,1],[-.1,0,1]],[.12,.4,-.04])],
-    ['Esfera elétrica', 'esfera',
-      _both([.3,-.4,.8],[-.9,.2,.4],[-.15,0,-.08]),
-      _both([.1,-.1,1],[-.2,0,1],[.3,0,-.1])],
-    ['Tempestade', 'ceu',
-      _B([[.5,-.8,0],[.2,-.6,.5]],[[.15,1,0],[0,1,0]],[-.25,0,.08]),
-      _B([[.6,-.6,0],[.2,-.4,.5]],[[0,-.2,1],[0,-.6,.8]],[.35,0,-.12])]
-  ]}
-];
+const Q=()=>new T.Quaternion();
+function girar(b,d,w){b.parent.updateWorldMatrix(true,false);const pq=b.parent.getWorldQuaternion(Q());b.quaternion.premultiply(pq.clone().invert().multiply(Q().slerp(d,w)).multiply(pq))}
+function mirar(b,filho,dir){b.updateWorldMatrix(true,true);const atual=filho.getWorldPosition(V()).sub(b.getWorldPosition(V())).normalize();girar(b,Q().setFromUnitVectors(atual,dir.normalize()),1)}
+const mix=(a,b,w)=>a.map((x,i)=>x+(b[i]-x)*w);
+const W=n=>n.getWorldPosition(V());
+/* mola: cada parte persegue o alvo no seu ritmo, com leve passada do ponto */
 
-// Uma pose de defesa por elemento (igual ao elementaris_efeitos.html)
-const ELEMENTARIS_DEF = [
-  _both([.4,-.4,.8],[-.5,.9,.3],[.15,0,-.12]),
-  _both([.9,.1,.4],[-.2,.9,.4],[0,0,-.06]),
-  _B([[.5,-.2,.9],[-.7,.3,.5]],[[.9,.3,0],[.2,1,.2]],[-.05,.6,-.05]),
-  _both([.6,-.6,.5],[-1,.5,.4],[.2,0,-.14])
-];
+function mola(mem,id,alvo,k,am,dt){const s=mem[id]||(mem[id]={x:[...alvo],v:alvo.map(()=>0)});const w=2*am*Math.sqrt(k);
+ for(let n=0;n<3;n++){const d=dt/3;alvo.forEach((a,i)=>{s.v[i]+=((a-s.x[i])*k-s.v[i]*w)*d;s.x[i]+=s.v[i]*d})}return s.x}
 
-// Uma reação de dano por elemento (igual ao elementaris_efeitos.html)
-const ELEMENTARIS_DANO = [
-  [_both([.5,-.2,.8],[-.8,.8,.3],[-.35,.4,-.1]), .3],
-  [_both([1,.2,-.4],[.7,.6,0],[-.5,-.2,-.14]), .7],
-  [_B([[.8,.6,-.2],[.5,.8,0]],[[1,0,-.5],[.7,.5,-.2]],[-.25,1.3,.25]), .5],
-  [_both([.9,-.5,0],[.3,.3,.8],[-.2,0,-.08]), .15]
-];
+const PLANO=[[[10,.58],[20,.5],[35,.55]],[[10,.5],[20,.75],[35,.85]],[[10,.58],[20,.55],[35,.8]],[[10,.1],[20,.85],[35,.3]]];
+const DANO=[[both([.5,-.2,.8],[-.8,.8,.3],[-.35,.4,-.1]),.3],[both([1,.2,-.4],[.7,.6,0],[-.5,-.2,-.14]),.7],
+ [B([[.8,.6,-.2],[.5,.8,0]],[[1,0,-.5],[.7,.5,-.2]],[-.25,1.3,.25]),.5],[both([.9,-.5,0],[.3,.3,.8],[-.2,0,-.08]),.15]];
+
+const VENCE=[2,0,3,1],NOMES=['Muralha de fogo','Muralha de água','Barreira de vento','Campo elétrico'];
+const DEF=[both([.4,-.4,.8],[-.5,.9,.3],[.15,0,-.12]),both([.9,.1,.4],[-.2,.9,.4],[0,0,-.06]),B([[.5,-.2,.9],[-.7,.3,.5]],[[.9,.3,0],[.2,1,.2]],[-.05,.6,-.05]),both([.6,-.6,.5],[-1,.5,.4],[.2,0,-.14])];
+
+return {
+  EL, DEF, DANO, PLANO, VENCE, NOMES, E,
+  parts, fx, malhas, tempo,
+  get M() { return M; }, set M(v) { M = v; },
+  get tremor() { return tremor; }, set tremor(v) { tremor = v; },
+  get corte() { return corte; }, set corte(v) { corte = v; },
+  get espelho() { return espelho; }, set espelho(v) { espelho = v; },
+  setTarget(g) { S = g || _origS; },
+  getTarget() { return S; },
+  P, rnd, V, spray, aura, solta, tubo, anelG, cascaG, choqueOnda, atualizarMalhas, raio,
+  Q, girar, mirar, mix, W, mola,
+  cleanup() {
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i];
+      if (p.m.parent) p.m.parent.remove(p.m);
+      if (p.m.material) p.m.material.dispose();
+    }
+    parts.length = 0;
+    for (let i = malhas.length - 1; i >= 0; i--) {
+      const o = malhas[i];
+      if (o.m.parent) o.m.parent.remove(o.m);
+      if (o.m.material && o.m.material.dispose) o.m.material.dispose();
+      if (o.m.geometry !== anelG && o.m.geometry !== cascaG && o.m.geometry.dispose) o.m.geometry.dispose();
+    }
+    malhas.length = 0;
+    fx.length = 0;
+  }
+};
+}
+
+// ========== 19-powers.js ==========
+// ===== Integração do código literal de elementaris_efeitos.html =====
+// Arquivo: js/19-powers.js
+// Usa __createEfeitosModule (gerado literalmente de elementaris_efeitos.html em js/19-efeitos-literal.js)
 
 const _pw = mod('poderes', () => {
+  const glow = new THREE.PointLight(0xffffff, 0, 8);
+  scene.add(glow);
+
+  // Grupo local de efeitos posicionado no personagem (x, y, z) e girado em face
+  // Assim TODAS as fórmulas literais de E (z=0 -> z=3.5) funcionam em qualquer lugar e direção do mapa!
+  const fxGroup = new THREE.Group();
+  fxGroup.background = scene.background;
+  scene.add(fxGroup);
+
+  const ef = __createEfeitosModule({ T: THREE, scene, fxGroup, glow });
+  const { EL, DEF, DANO, PLANO, E, Q, V, W, girar, mirar, mola, choqueOnda, tubo, spray, atualizarMalhas, tempo, parts, fx, malhas } = ef;
+
   let elIdx = 0, powIdx = 0;
   try {
     const saved = localStorage.getItem('elementaris_el');
-    if (saved !== null && +saved >= 0 && +saved < ELEMENTARIS_POWERS.length) elIdx = +saved;
+    if (saved !== null && +saved >= 0 && +saved < EL.length) elIdx = +saved;
   } catch (e) {}
 
-  // ===== SISTEMA DE POSES PROCEDURAIS (mola, mirar, girar, pose) =====
-  const Q = () => new THREE.Quaternion();
-  const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-  const Y_AXIS = V3(0, 1, 0);
-  const bm = anim.boneMap || {};
-  const bn = name => bm[name];
-  const restQ = new Map();
-  let hip0 = null, pesLocal = null, poseMem = {}, poseTime = 0;
-  let activeCast = null, defT = 0, hitT = 0, hitEl = 0;
+  // ===== RIG E POSES DO MODELO FBX (lógica literal de criar() em elementaris_efeitos.html) =====
+  const obj = anim.obj;
+  const N = n => obj.getObjectByName(n);
+  const rest = new Map();
+  let hip = null, hip0 = null, pes = null, mem = {};
+  let ready = false;
 
-  function initRestPose() {
-    if (pesLocal) return;
-    // Garante pose neutra de repouso (idle frame 0) com avatar na origem para capturar pés em espaço local
-    const oldPos = avatar.position.clone(), oldRotY = avatar.rotation.y;
+  function ensureRest() {
+    if (ready) return;
+    ready = true;
+    const oldP = avatar.position.clone(), oldR = avatar.rotation.y;
     avatar.position.set(0, 0, 0);
     avatar.rotation.y = 0;
     avatar.updateMatrixWorld(true);
-    anim.bones.forEach(b => restQ.set(b, b.quaternion.clone()));
-    const hip = bn('Hip');
-    if (hip) hip0 = hip.position.clone();
-    const wp = n => n.getWorldPosition(V3());
-    pesLocal = ['L', 'R'].map(l => {
-      const t = bn(l + '_Thigh'), c = bn(l + '_Calf'), f = bn(l + '_Foot');
+    obj.traverse(n => { if (n.isBone) rest.set(n, n.quaternion.clone()); });
+    hip = N('Hip');
+    hip0 = hip ? hip.position.clone() : new THREE.Vector3();
+    // Pés em coordenadas LOCAIS do personagem (avatar na origem e rot=0)
+    pes = ['L', 'R'].map(l => {
+      const t = N(l + '_Thigh'), c = N(l + '_Calf'), f = N(l + '_Foot');
       if (!t || !c || !f) return null;
       return {
         t, c, f,
-        p: wp(f), // posição LOCAL ao avatar (pois avatar está em 0,0,0 rot=0)
-        q: f.getWorldQuaternion(Q()), // orientação LOCAL ao avatar
-        a: wp(t).distanceTo(wp(c)),
-        b: wp(c).distanceTo(wp(f))
+        p: avatar.worldToLocal(W(f)),
+        q: f.getWorldQuaternion(Q()),
+        a: W(t).distanceTo(W(c)),
+        b: W(c).distanceTo(W(f))
       };
     }).filter(Boolean);
-    avatar.position.copy(oldPos);
-    avatar.rotation.y = oldRotY;
+    avatar.position.copy(oldP);
+    avatar.rotation.y = oldR;
     avatar.updateMatrixWorld(true);
   }
 
-  function girar(b, d, w) {
-    if (!b || !b.parent) return;
-    b.parent.updateWorldMatrix(true, false);
-    const pq = b.parent.getWorldQuaternion(Q());
-    const inv = pq.clone().invert();
-    b.quaternion.premultiply(inv.multiply(Q().slerp(d, w)).multiply(pq));
-  }
-
-  function mirar(b, filho, dir) {
-    if (!b || !filho) return;
-    b.updateWorldMatrix(true, true);
-    const atual = filho.getWorldPosition(V3()).sub(b.getWorldPosition(V3()));
-    if (atual.lengthSq() < 1e-8) return;
-    atual.normalize();
-    const nd = dir.clone().normalize();
-    girar(b, Q().setFromUnitVectors(atual, nd), 1);
-  }
-
-  function mola(mem, id, alvo, k, am, dt) {
-    const s = mem[id] || (mem[id] = { x: [...alvo], v: alvo.map(() => 0) });
-    const w = 2 * am * Math.sqrt(k);
-    const sub = 3, d = Math.min(dt, 0.05) / sub;
-    for (let n = 0; n < sub; n++) {
-      for (let i = 0; i < alvo.length; i++) {
-        s.v[i] += ((alvo[i] - s.x[i]) * k - s.v[i] * w) * d;
-        s.x[i] += s.v[i] * d;
-      }
-    }
-    return s.x;
-  }
-
-  function applyPose(p, time, dt, forca, upperOnly, blendW = 1) {
-    initRestPose();
-    const yaw0 = avatar.rotation.y;
-    const rot = v => v.applyAxisAngle(Y_AXIS, yaw0);
-    const wp = n => n.getWorldPosition(V3());
-    const hip = bn('Hip');
-
-    // Salva pose atual das pernas/quadril se for modo andando (upperOnly)
-    const saved = new Map();
-    if (upperOnly) {
-      ['Waist', 'Spine01', 'Spine02', 'Head', 'L_Upperarm', 'L_Forearm', 'R_Upperarm', 'R_Forearm'].forEach(nm => {
-        const b = bn(nm); if (b) saved.set(b, b.quaternion.clone());
-      });
-    } else {
-      restQ.forEach((rq, b) => b.quaternion.copy(rq));
+  // Função pose() copiada literalmente de elementaris_efeitos.html, com suporte a upperOnly (andando) e pés locais
+  function pose(p, time, dt, forca, upperOnly) {
+    ensureRest();
+    const yaw0 = avatar.rotation.y, Y = V(0, 1, 0), rot = v => v.applyAxisAngle(Y, yaw0);
+    if (!upperOnly) {
+      rest.forEach((q, b) => b.quaternion.copy(q));
       if (hip && hip0) hip.position.copy(hip0);
-      if (blendW < 0.999) {
-        // Quando está saindo da pose parada, mistura suavemente a partir da pose do mixer
-      }
     }
-
-    const [lean, twist, h] = mola(poseMem, 'c', p.c, 60 * forca, 0.75, dt);
+    const [lean, twist, h] = mola(mem, 'c', p.c, 60 * forca, 0.75, dt);
     const resp = Math.sin(time * 1.9), balanco = Math.sin(time * 0.8);
     avatar.updateMatrixWorld(true);
-
-    if (!upperOnly && hip && hip0) {
-      const alvoHip = wp(hip).add(rot(V3(
-        balanco * 0.012 + twist * 0.04,
-        Math.min(h, 0) * 1.3 + Math.max(h, 0) - 0.035 + resp * 0.005,
-        lean * 0.22
-      )));
+    if (!upperOnly && hip) {
+      const alvoHip = W(hip).add(rot(V(balanco * 0.012 + twist * 0.04, Math.min(h, 0) * 1.3 + Math.max(h, 0) - 0.035 + resp * 0.005, lean * 0.22)));
       hip.position.copy(hip.parent.worldToLocal(alvoHip));
     }
-
-    const giraLocal = (nome, x, y, z) => {
-      const b = bn(nome);
-      if (!b) return;
-      girar(b, Q().setFromEuler(new THREE.Euler(x * Math.cos(yaw0), y, z * Math.cos(yaw0))), 1);
+    const gira = (nome, x, y, z) => {
+      const b = N(nome);
+      if (b) girar(b, Q().setFromEuler(new THREE.Euler(x * Math.cos(yaw0), y, z * Math.cos(yaw0))), 1);
     };
-
-    giraLocal('Waist', lean * 0.35, twist * 0.35, balanco * 0.012);
-    giraLocal('Spine01', lean * 0.4 + resp * 0.012, twist * 0.35, 0);
-    giraLocal('Spine02', lean * 0.25 + resp * 0.018, twist * 0.25, -balanco * 0.015);
-    giraLocal('Head', -lean * 0.55, -twist * 0.7 + Math.sin(time * 0.43) * 0.04, 0);
-
+    gira('Waist', lean * 0.35, twist * 0.35, balanco * 0.012);
+    gira('Spine01', lean * 0.4 + resp * 0.012, twist * 0.35, 0);
+    gira('Spine02', lean * 0.25 + resp * 0.018, twist * 0.25, -balanco * 0.015);
+    gira('Head', -lean * 0.55, -twist * 0.7 + Math.sin(time * 0.43) * 0.04, 0);
     for (const [l, s] of [['L', 1], ['R', -1]]) {
-      const a = bn(l + '_Upperarm'), b = bn(l + '_Forearm'), m = bn(l + '_Hand');
+      const a = N(l + '_Upperarm'), b = N(l + '_Forearm'), m = N(l + '_Hand');
       if (!a || !b || !m) continue;
-      const solto = [0, resp * 0.025, Math.sin(time * 1.3 + s) * 0.025];
-      const soma = d => d.map((x, i) => x + solto[i]);
-      const u = mola(poseMem, l + 'u', soma(p[l][0]), 130 * forca, 0.7, dt);
-      const f = mola(poseMem, l + 'f', soma(p[l][1]), 85 * forca, 0.55, dt);
-      const dir = d => V3(d[0] * s, d[1], d[2]).normalize().applyAxisAngle(Y_AXIS, twist * 0.6 + yaw0);
+      const solto = [0, resp * 0.025, Math.sin(time * 1.3 + s) * 0.025], soma = d => d.map((x, i) => x + solto[i]);
+      const u = mola(mem, l + 'u', soma(p[l][0]), 130 * forca, 0.7, dt);
+      const f = mola(mem, l + 'f', soma(p[l][1]), 85 * forca, 0.55, dt);
+      const dir = d => V(d[0] * s, d[1], d[2]).normalize().applyAxisAngle(Y, twist * 0.6 + yaw0);
       mirar(a, b, dir(u));
       mirar(b, m, dir(f));
     }
-
-    // Se estiver andando, faz fade suave apenas da cintura para cima e mantém as pernas do mixer
-    if (upperOnly) {
-      if (blendW < 0.999) {
-        saved.forEach((sq, b) => {
-          const target = b.quaternion.clone();
-          b.quaternion.copy(sq).slerp(target, blendW);
-        });
-      }
-      return;
-    }
-
-    // IK de 2 ossos para os pés em coordenadas LOCAIS do avatar (funciona em qualquer lugar e direção)
-    const avatarQuat = Q();
-    avatar.getWorldQuaternion(avatarQuat);
-    for (const L of pesLocal) {
+    if (upperOnly) return;
+    // Pés em coordenadas LOCAIS do personagem (funciona em qualquer posição e direção!)
+    const avQ = avatar.getWorldQuaternion(Q());
+    for (const L of pes) {
       const alvoPe = L.p.clone();
       alvoPe.y += Math.max(h, 0);
       avatar.localToWorld(alvoPe);
       L.t.updateWorldMatrix(true, true);
-      const o = wp(L.t);
-      const d = alvoPe.clone().sub(o);
-      const len = Math.min(d.length(), (L.a + L.b) * 0.999);
-      if (len < 1e-4) continue;
+      const o = W(L.t), d = alvoPe.clone().sub(o), len = Math.min(d.length(), (L.a + L.b) * 0.999);
       d.normalize();
       const x = (L.a * L.a - L.b * L.b + len * len) / (2 * len);
       const y = Math.sqrt(Math.max(0, L.a * L.a - x * x));
-      const fwd = rot(V3(0, 0, 1));
-      const polo = fwd.addScaledVector(d, -fwd.dot(d)).normalize();
+      const polo = rot(V(0, 0, 1)).addScaledVector(d, -d.dot(rot(V(0, 0, 1)))).normalize();
       const joelho = o.clone().addScaledVector(d, x).addScaledVector(polo, y);
       mirar(L.t, L.c, joelho.sub(o));
-      mirar(L.c, L.f, alvoPe.sub(wp(L.c)));
+      mirar(L.c, L.f, alvoPe.sub(W(L.c)));
       L.f.parent.updateWorldMatrix(true, false);
-      const targetFootQ = avatarQuat.clone().multiply(L.q);
-      L.f.quaternion.copy(L.f.parent.getWorldQuaternion(Q()).invert().multiply(targetFootQ));
+      const qTarget = avQ.clone().multiply(L.q);
+      L.f.quaternion.copy(L.f.parent.getWorldQuaternion(Q()).invert().multiply(qTarget));
     }
   }
 
-  // ===== TEXTURA, CACHE E EFEITOS DE PARTÍCULAS/AURA =====
-  const pDot = document.createElement('canvas');
-  pDot.width = pDot.height = 64;
-  const pg = pDot.getContext('2d');
-  const pgr = pg.createRadialGradient(32, 32, 0, 32, 32, 32);
-  pgr.addColorStop(0, '#fff');
-  pgr.addColorStop(0.35, '#fffa');
-  pgr.addColorStop(1, '#fff0');
-  pg.fillStyle = pgr;
-  pg.fillRect(0, 0, 64, 64);
-  const pTex = new THREE.CanvasTexture(pDot);
-
-  const pMatCache = new Map();
-  const getSpriteMat = c => {
-    const key = typeof c === 'string' ? c : '#' + c.getHexString();
-    let m = pMatCache.get(key);
-    if (!m) {
-      m = new THREE.SpriteMaterial({
-        map: pTex,
-        color: new THREE.Color(key),
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        transparent: true
-      });
-      pMatCache.set(key, m);
-    }
-    return m;
-  };
-
-  const tempo = { value: 0 };
-  const VS = `varying vec3 n,v,q;void main(){q=position;n=normalize(normalMatrix*normal);vec4 m=modelViewMatrix*vec4(position,1.);v=-m.xyz;gl_Position=projectionMatrix*m;}`;
-  const FS = `uniform vec3 cor;uniform float op,t,modo;varying vec3 n,v,q;void main(){float d=abs(dot(normalize(n),normalize(v)));
-float f=pow(1.-d,2.2);float s=pow(.5+.5*sin(q.y*16.-t*7.+sin(q.x*9.+t*3.)*2.+sin(q.z*11.-t*2.)*2.),6.);
-float a=modo<.5?f*1.3+s*.45+.04:pow(d,2.5);gl_FragColor=vec4(cor*(1.+f),a*op);}`;
-  const aura = (c, modo = 0, op = 1) => new THREE.ShaderMaterial({
-    uniforms: { cor: { value: new THREE.Color(c) }, op: { value: op }, t: tempo, modo: { value: modo } },
-    vertexShader: VS, fragmentShader: FS,
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    side: modo ? THREE.FrontSide : THREE.DoubleSide
-  });
-
-  const anelG = new THREE.RingGeometry(0.82, 1, 40);
-  const cascaG = new THREE.SphereGeometry(1, 20, 14);
-  const pLight = new THREE.PointLight(0xffffff, 0, 18);
-  scene.add(pLight);
-
-  const parts = [], malhas = [], fxList = [];
-  const rnd = a => (Math.random() - 0.5) * a;
-  const maxParts = () => [320, 650, 1100][q] || 320;
-  const density = () => [0.45, 0.72, 1][q] || 0.45;
-  const maxMalhas = () => [28, 52, 85][q] || 28;
-
-  const toWorldPt = (ctx, x, y, z) => new THREE.Vector3(
-    ctx.ox + x * ctx.c + z * ctx.s,
-    ctx.oy + y,
-    ctx.oz - x * ctx.s + z * ctx.c
-  );
-  const toWorldDir = (ctx, x, y, z) => [x * ctx.c + z * ctx.s, y, -x * ctx.s + z * ctx.c];
-
-  function PWorld(wp, c, s = 0.25, life = 0.5, wv = [0, 0, 0], grav = 0, scaleM = 1) {
-    if (parts.length >= maxParts()) return;
-    const sp = new THREE.Sprite(getSpriteMat(c));
-    sp.position.copy(wp);
-    const sz = s * scaleM;
-    sp.scale.setScalar(sz);
-    scene.add(sp);
-    parts.push({ m: sp, v: V3(wv[0], wv[1], wv[2]), life, max: life, s: sz, grav });
-  }
-
-  function P(ctx, lx, ly, lz, c, s = 0.25, life = 0.5, lv = [0, 0, 0], grav = 0) {
-    PWorld(toWorldPt(ctx, lx, ly, lz), c, s, life, toWorldDir(ctx, lv[0], lv[1], lv[2]), grav, ctx.m);
-  }
-
-  function spray(ctx, lx, ly, lz, c, n, f, s, life, g = 0) {
-    const cnt = Math.max(1, Math.round(n * density()));
-    for (let i = 0; i < cnt; i++) P(ctx, lx, ly, lz, c, s, life, [rnd(f), rnd(f), rnd(f)], g);
-  }
-
-  function sprayWorld(wp, c, n, f, s, life, g = 0) {
-    const cnt = Math.max(1, Math.round(n * density()));
-    for (let i = 0; i < cnt; i++) PWorld(wp, c, s, life, [rnd(f), rnd(f), rnd(f)], g, 1);
-  }
-
-  function solta(m, vida, cresce, op) {
-    if (malhas.length >= maxMalhas()) {
-      const old = malhas.shift();
-      scene.remove(old.m);
-      if (old.m.material && old.m.material.dispose) old.m.material.dispose();
-      if (old.m.geometry !== anelG && old.m.geometry !== cascaG && old.m.geometry.dispose) old.m.geometry.dispose();
-    }
-    scene.add(m);
-    malhas.push({ m, vida, max: vida, cresce, op });
-  }
-
-  function tubo(ctx, lpts, r, c, op, vida) {
-    if (lpts.length < 2) return;
-    const cam = new THREE.CurvePath();
-    const wpts = lpts.map(p => toWorldPt(ctx, p[0], p[1], p[2]));
-    for (let i = 1; i < wpts.length; i++) cam.add(new THREE.LineCurve3(wpts[i - 1], wpts[i]));
-    solta(new THREE.Mesh(new THREE.TubeGeometry(cam, wpts.length * 2, r, 5, false), aura(c, 1, op)), vida, 0, op);
-  }
-
-  function choqueOnda(ctx, lx, ly, lz, c, tam) {
-    const wp = toWorldPt(ctx, lx, ly, lz);
-    choqueOndaW(wp, c, tam);
-  }
-
-  function choqueOndaW(wp, c, tam) {
-    const anel = new THREE.Mesh(anelG, aura(c, 0, 0.9));
-    anel.rotation.x = -Math.PI / 2;
-    anel.position.set(wp.x, wp.y + 0.08, wp.z);
-    anel.scale.setScalar(0.15);
-    solta(anel, 0.6, tam * 1.6, 0.9);
-    const casca = new THREE.Mesh(cascaG, aura(c, 0, 0.55));
-    casca.position.copy(wp);
-    casca.scale.setScalar(0.15);
-    solta(casca, 0.4, tam, 0.55);
-  }
-
-  function raio(ctx, a, b, c, w = 0.13) {
-    if (malhas.length >= maxMalhas()) return;
-    const segs = q === 0 ? 5 : 8;
-    const pts = [a];
-    for (let i = 1; i <= segs; i++) {
-      const u = i / segs;
-      pts.push([
-        a[0] + (b[0] - a[0]) * u + (i < segs ? rnd(0.36) : 0),
-        a[1] + (b[1] - a[1]) * u + (i < segs ? rnd(0.36) : 0),
-        a[2] + (b[2] - a[2]) * u + (i < segs ? rnd(0.36) : 0)
-      ]);
-    }
-    tubo(ctx, pts, w * 0.85 * ctx.m, c, 0.55, 0.12);
-    tubo(ctx, pts, w * 0.18 * ctx.m, '#ffffff', 1, 0.1);
-  }
-
-  const FX = {
-    bola: (ctx, c, t) => {
-      const z = ctx.oz0 + t * 8.5;
-      spray(ctx, ctx.ox0, ctx.oy0, z, c, 6, 0.7, 0.48, 0.3);
-      if (t > 0.65) {
-        spray(ctx, ctx.ox0, ctx.oy0, z, c, 46, 5.5, 0.45, 0.55, 3);
-        choqueOnda(ctx, ctx.ox0, ctx.oy0 - 0.1, z, c, 1.9);
-        return 1;
-      }
-    },
-    rajada: (ctx, c, t) => {
-      const cnt = Math.max(2, Math.round(7 * density()));
-      for (let i = 0; i < cnt; i++) P(ctx, ctx.ox0, ctx.oy0, ctx.oz0, c, 0.28, 0.6, [rnd(1.8), rnd(1.5), 7.5 + rnd(2.2)]);
-      return t > 0.9;
-    },
-    meteoros: (ctx, c, t) => {
-      for (let i = 0; i < 5; i++) {
-        const u = (t - i * 0.18) / 0.55, x = Math.sin(i * 2.4);
-        if (u < 0) continue;
-        const tx = x * 1.4, tz = 5.5 + Math.cos(i * 1.7) * 1.2;
-        if (u < 1) {
-          const px = x * 2.8 + (tx - x * 2.8) * u, py = 5.8 + (0.25 - 5.8) * (u * u), pz = 2.0 + (tz - 2.0) * u;
-          P(ctx, px, py, pz, '#fff1b0', 0.46, 0.1);
-          spray(ctx, px, py, pz, c, 5, 0.6, 0.6, 0.35);
-        } else if (u < 1.09) {
-          spray(ctx, tx, 0.25, tz, c, 20, 4.5, 0.5, 0.5, 6);
-          choqueOnda(ctx, tx, 0.1, tz, c, 1.3);
-        }
-      }
-      return t > 1.5;
-    },
-    onda: (ctx, c, t) => {
-      const st = q === 0 ? 0.32 : 0.22;
-      for (let x = -1.8; x <= 1.8; x += st) {
-        const y = 0.85 * Math.cos(x * 0.72);
-        P(ctx, x, y * Math.random() + 0.1, 0.9 + t * 5.2, c, 0.4, 0.24);
-        P(ctx, x, y + 0.1, 1.05 + t * 5.2, '#e8f7ff', 0.22, 0.26, [0, 0.6, 1.2], 4);
-      }
-      return t > 1.05;
-    },
-    tsunami: (ctx, c, t) => {
-      const alt = Math.min(1, t * 2) * 2.8, z = 0.8 + t * 4.2;
-      const cnt = Math.max(18, Math.round(68 * density()));
-      for (let i = 0; i < cnt; i++) {
-        const x = rnd(5.6), u = Math.random();
-        const hx = alt * Math.cos(x * 0.45) * (1 + 0.14 * Math.sin(x * 3.5 + t * 11));
-        const frente = z - x * x * 0.1 + (1 - Math.cos(u * 2.6)) * 0.45;
-        P(ctx, x, Math.max(0.1, hx * Math.sin(u * 1.9)), frente, u > 0.85 ? '#bfe8ff' : u > 0.4 ? c : '#0d5fd0', 0.54, 0.18);
-      }
-      const sp = Math.max(3, Math.round(8 * density()));
-      for (let i = 0; i < sp; i++) {
-        const x = rnd(4.5);
-        P(ctx, x, alt * Math.cos(x * 0.45) * 0.85, z - x * x * 0.1 + 0.8, '#ffffff', 0.18, 0.55, [rnd(1), 1.6 + Math.random(), 2 + Math.random() * 2], 7);
-      }
-      return t > 1.4;
-    },
-    canhao: (ctx, c, t) => {
-      const z = 0.7 + t * 7.8;
-      const cnt = Math.max(10, Math.round(24 * density()));
-      for (let i = 0; i < cnt; i++) {
-        const a = i / cnt * 6.283 + t * 18, r = 0.25 + t * 0.85;
-        P(ctx, Math.cos(a) * r, ctx.oy0 + Math.sin(a) * r, z, c, 0.28, 0.22);
-      }
-      spray(ctx, 0, ctx.oy0, z, '#ffffff', 6, 0.6, 0.55, 0.2);
-      if (t > 0.65) {
-        spray(ctx, 0, ctx.oy0, z, c, 44, 8, 0.4, 0.42);
-        choqueOnda(ctx, 0, ctx.oy0, z, c, 2.2);
-        return 1;
-      }
-    },
-    torre: (ctx, c, t) => {
-      const z = Math.min(5.4, 1.6 + t * 3.0);
-      const cnt = Math.max(12, Math.round(30 * density()));
-      for (let i = 0; i < cnt; i++) {
-        const y = Math.random() * 5.2, a = t * 24 + y * 3 + (i % 3) * 2.1, r = 0.25 + y * 0.36 + rnd(0.15);
-        const s = Math.sin(a), k = Math.cos(a);
-        P(ctx, k * r, y, z + s * r, i % 5 ? c : '#ffffff', 0.28 + y * 0.08, 0.16, [-s * 6, 1.5, k * 6]);
-      }
-      for (let i = 0; i < 3; i++) {
-        const a = t * 15 + i * 2.1;
-        P(ctx, Math.cos(a) * 1.3, 0.1 + Math.random(), z + Math.sin(a) * 1.3, '#a8957a', 0.2, 0.48, [-Math.sin(a) * 5, 2, Math.cos(a) * 5], 3);
-      }
-      return t > 1.9;
-    },
-    raios: (ctx, c, t) => {
-      raio(ctx, [ctx.ox0, ctx.oy0, ctx.oz0], [rnd(0.9), 1.1 + rnd(0.7), 5.6], c, 0.15);
-      return t > 0.55;
-    },
-    esfera: (ctx, c, t) => {
-      const u = Math.min(1, t / 0.85), pz = ctx.oz0 + u * 4.8;
-      P(ctx, 0, ctx.oy0, pz, '#ffffff', 0.55, 0.1);
-      spray(ctx, 0, ctx.oy0, pz, c, 5, 0.45, 0.65, 0.18);
-      if (Math.random() < (q === 0 ? 0.5 : 0.9)) {
-        raio(ctx, [0, ctx.oy0, pz], [rnd(1.5), ctx.oy0 + rnd(1.5), pz + rnd(1.5)], c, 0.1);
-      }
-      if (t > 0.85) {
-        spray(ctx, 0, ctx.oy0, pz, c, 40, 5.5, 0.4, 0.5);
-        choqueOnda(ctx, 0, ctx.oy0, pz, c, 2.1);
-        return 1;
-      }
-    },
-    ceu: (ctx, c, t) => {
-      for (let n = 0; n < 2; n++) P(ctx, rnd(4.2), 6.2 + rnd(0.5), 5.2 + rnd(3), '#3b2a66', 1.35, 0.42);
-      if (t > 0.2 && Math.random() < 0.7) {
-        const px = rnd(2.8), pz = 5.2 + rnd(2.6);
-        raio(ctx, [px + rnd(1.5), 6.2, pz + rnd(1.1)], [px, 0.05, pz], '#ffffff', 0.14);
-        raio(ctx, [px + rnd(1.5), 6.2, pz + rnd(1.1)], [px, 0.05, pz], c, 0.34);
-        spray(ctx, px, 0.25, pz, c, 10, 5.2, 0.32, 0.4, 8);
-        pLight.color.set(c);
-        pLight.position.copy(toWorldPt(ctx, px, 1.6, pz));
-        pLight.intensity = 10;
-      }
-      return t > 1.7;
-    }
-  };
-
-  function handWorld(name) {
-    const b = bn(name);
-    return b ? b.getWorldPosition(V3()) : V3(hero.x, hero.y + 1.35, hero.z);
-  }
+  let activeCast = null, defT = 0, hitT = 0, hitEl = 0, time = 0, lastT = 0;
 
   function startCast(idxOverride) {
     if (!walk || noAr || swim || rollT > 0 || activeCast) return false;
     if (typeof idxOverride === 'number' && idxOverride >= 0 && idxOverride < 3) powIdx = idxOverride;
-    const el = ELEMENTARIS_POWERS[elIdx];
-    const p = el.p[powIdx];
-    poseMem = {};
-    activeCast = {
-      elIdx, powIdx, p, t: 0, saiu: false,
-      cor: new THREE.Color(el.cor),
-      g: el.g
-    };
+    const e = EL[elIdx];
+    const p = e.p[powIdx];
+    // Atualiza o frame local do efeito para a posição e direção atuais do personagem
+    fxGroup.position.copy(hero);
+    fxGroup.rotation.y = face;
+    fxGroup.updateMatrixWorld(true);
+    ef.setTarget(fxGroup);
+    mem = {};
+    activeCast = { p, t: 0, saiu: false, cor: new THREE.Color(e.cor), elIdx, powIdx };
     renderUI();
     return true;
-  }
-
-  function fireFromHands(c) {
-    const [, tipo] = c.p;
-    const lh = handWorld('L_Hand'), rh = handWorld('R_Hand');
-    const originW = (tipo === 'bola' || tipo === 'raios') ? rh.clone() : lh.clone().lerp(rh, 0.5);
-    const localInAvatar = avatar.worldToLocal(originW.clone());
-    const ctx = {
-      ox: hero.x, oy: hero.y, oz: hero.z,
-      c: Math.cos(face), s: Math.sin(face),
-      ox0: localInAvatar.x, oy0: localInAvatar.y, oz0: localInAvatar.z,
-      m: [0.8, 1.1, 1.4][c.powIdx]
-    };
-    pLight.color.copy(c.cor);
-    pLight.position.copy(originW);
-    pLight.intensity = 8 + c.powIdx * 4;
-    choqueOndaW(originW, c.cor, 0.5 + c.powIdx * 0.3);
-    sprayWorld(originW, c.cor, 8 + c.powIdx * 4, 2.2, 0.24, 0.3);
-    fxList.push({ ctx, f: FX[tipo], cor: c.cor, t: 0 });
   }
 
   // Chamada EXATAMENTE DEPOIS de anim.mixer.update(dt) em js/13-hero-controls.js
@@ -2120,52 +1878,58 @@ float a=modo<.5?f*1.3+s*.45+.04:pow(d,2.5);gl_FragColor=vec4(cor*(1.+f),a*op);}`
       activeCast = null;
       return;
     }
-    poseTime += dt;
+    time += dt;
     const upperOnly = speed > 0.35;
-
     if (hitT > 0) {
       hitT -= dt;
-      applyPose(ELEMENTARIS_DANO[hitEl][0], poseTime, dt, 2.2, upperOnly, 1);
+      pose(DANO[hitEl][0], time, dt, 2.4, upperOnly);
       return;
     }
     if (defT > 0) {
       defT -= dt;
-      applyPose(ELEMENTARIS_DEF[elIdx], poseTime, dt, 1.8, upperOnly, 1);
+      pose(DEF[elIdx], time, dt, 1.8, upperOnly);
       return;
     }
     if (!activeCast) return;
 
+    const e = EL[activeCast.elIdx];
     activeCast.t += dt;
     const t = activeCast.t;
-    const [, , prep, solta] = activeCast.p;
+    const [, tipo, prep, solta] = activeCast.p;
 
-    // Tempos exatos do elementaris_efeitos.html:
-    // 0 .. 0.55 s: preparo (partículas nas mãos)
-    // 0.55 .. 1.25 s: lançamento
-    // 0.68 s: efeito sai das mãos
-    // 1.25 .. 1.80 s: volta suavemente à postura do elemento
-    let p, forca;
-    if (t < 0.55) { p = prep; forca = 0.8; }
-    else if (t < 1.25) { p = solta; forca = 2.2; }
-    else { p = activeCast.g; forca = 0.6; }
+    // Tempos LITERAIS do elementaris_efeitos.html:
+    // t < .55: prep (forca = .8)
+    // t < 1.25: solta (forca = 2.2)
+    // t >= 1.25 .. 1.8: postura e.g (forca = .6)
+    const atual = t < 0.55 ? prep : t < 1.25 ? solta : e.g;
+    pose(atual, time, dt, t < 0.55 ? 0.8 : t < 1.25 ? 2.2 : 0.6, upperOnly);
+    avatar.updateMatrixWorld(true);
 
-    const blendW = t < 0.12 ? t / 0.12 : t > 1.55 ? Math.max(0, (1.8 - t) / 0.25) : 1;
-    applyPose(p, poseTime, dt, forca, upperOnly, blendW);
-
+    // Mãos convertidas para o espaço local do fxGroup (onde o atacante está em z=0, igual ao HTML!)
+    const m = fxGroup.worldToLocal(N('L_Hand').getWorldPosition(V()));
+    const d = fxGroup.worldToLocal(N('R_Hand').getWorldPosition(V()));
     if (t < 0.68) {
-      const lh = handWorld('L_Hand'), rh = handWorld('R_Hand');
-      sprayWorld(lh, activeCast.cor, 1, 0.5, 0.16, 0.22);
-      sprayWorld(rh, activeCast.cor, 1, 0.5, 0.16, 0.22);
+      spray(d, activeCast.cor, 2, 0.5, 0.16, 0.25);
+      spray(m, activeCast.cor, 2, 0.5, 0.16, 0.25);
     } else if (!activeCast.saiu) {
       activeCast.saiu = true;
-      fireFromHands(activeCast);
+      const n = activeCast.powIdx;
+      const o = tipo == 'bola' || tipo == 'raios' ? d : m.clone().lerp(d, 0.5);
+      fx.push({ m: [0.8, 1.1, 1.4][n], f: E[tipo], o, c: activeCast.cor, t: 0 });
+      glow.color.copy(activeCast.cor);
+      glow.position.copy(fxGroup.localToWorld(o.clone()));
+      glow.intensity = 15 + n * 15;
+      choqueOnda(o, activeCast.cor, 0.5 + n * 0.3);
+      for (let i = 0; i < 5 + n * 3; i++) {
+        const dir = V(ef.rnd(2), ef.rnd(2), ef.rnd(2)).normalize().multiplyScalar(0.5 + n * 0.3);
+        tubo([o.clone(), o.clone().add(dir)], 0.05 + n * 0.02, activeCast.cor, 0.7, 0.3);
+      }
     }
-
-    if (t >= 1.8) activeCast = null;
+    if (t > 1.8) activeCast = null;
   }
 
   function renderUI() {
-    const el = ELEMENTARIS_POWERS[elIdx];
+    const el = EL[elIdx];
     const ctrl = document.getElementById('ctrl');
     if (ctrl) ctrl.style.setProperty('--elc', el.cor);
     document.querySelectorAll('[data-pow]').forEach(b => {
@@ -2184,7 +1948,7 @@ float a=modo<.5?f*1.3+s*.45+.04:pow(d,2.5);gl_FragColor=vec4(cor*(1.+f),a*op);}`
   }
 
   function setElement(i) {
-    elIdx = ((i % ELEMENTARIS_POWERS.length) + ELEMENTARIS_POWERS.length) % ELEMENTARIS_POWERS.length;
+    elIdx = ((i % EL.length) + EL.length) % EL.length;
     powIdx = 0;
     activeCast = null;
     try { localStorage.setItem('elementaris_el', String(elIdx)); } catch (e) {}
@@ -2205,17 +1969,16 @@ float a=modo<.5?f*1.3+s*.45+.04:pow(d,2.5);gl_FragColor=vec4(cor*(1.+f),a*op);}`
   globalThis.triggerPowerFX = startCast;
   globalThis.isPowerCasting = () => !!(activeCast || defT > 0 || hitT > 0);
   globalThis.applyPowerPose = applyPoseStep;
-  globalThis.triggerDefensePose = (dur = 1.2) => { if (!walk || noAr || swim || rollT > 0) return; activeCast = null; poseMem = {}; defT = dur; };
-  globalThis.triggerHitPose = (el = elIdx, dur = 0.9) => { if (!walk || noAr || swim) return; activeCast = null; poseMem = {}; hitEl = el; hitT = dur; };
-  globalThis.getElementState = () => ({ elIdx, powIdx, el: ELEMENTARIS_POWERS[elIdx] });
+  globalThis.triggerDefensePose = (dur = 1.2) => { if (!walk || noAr || swim || rollT > 0) return; activeCast = null; mem = {}; defT = dur; };
+  globalThis.triggerHitPose = (el = elIdx, dur = 0.9) => { if (!walk || noAr || swim) return; activeCast = null; mem = {}; hitEl = el; hitT = dur; };
+  globalThis.getElementState = () => ({ elIdx, powIdx, el: EL[elIdx] });
   globalThis.verifyAllPoses = () => {
-    const rows = [], seen = new Set();
-    let dup = 0;
-    ELEMENTARIS_POWERS.forEach(e => e.p.forEach(([nm, tipo, prep, solta]) => {
+    const rows = [], seen = new Set(); let dup = 0;
+    EL.forEach(e => e.p.forEach(([nm, tipo, prep, solta]) => {
       const sig = JSON.stringify([prep, solta]);
       if (seen.has(sig)) dup++;
       seen.add(sig);
-      rows.push({ elemento: e.n, poder: nm, efeito: tipo, prep: JSON.stringify(prep), solta: JSON.stringify(solta) });
+      rows.push({ elemento: e.n, poder: nm, efeito: tipo, prep, solta });
     }));
     return { total: rows.length, unique: seen.size, duplicates: dup, rows };
   };
@@ -2228,45 +1991,37 @@ float a=modo<.5?f*1.3+s*.45+.04:pow(d,2.5);gl_FragColor=vec4(cor*(1.+f),a*op);}`
   });
 
   renderUI();
-  let lastT = 0;
 
+  // Loop de atualização dos efeitos literais de elementaris_efeitos.html
   return t => {
     const dt = lastT ? Math.min((t - lastT) / 1000, 0.05) : 0;
     lastT = t;
     if (!dt) return;
-    tempo.value += dt;
-
-    for (let i = fxList.length - 1; i >= 0; i--) {
-      const f = fxList[i];
+    for (let i = fx.length - 1; i >= 0; i--) {
+      const f = fx[i];
       f.t += dt;
-      if (f.f(f.ctx, f.cor, f.t)) fxList.splice(i, 1);
+      ef.M = f.m;
+      const fim = f.f(f.o, f.c, f.t);
+      ef.M = 1;
+      if (fim) fx.splice(i, 1);
     }
-
     for (let i = parts.length - 1; i >= 0; i--) {
       const p = parts[i];
       p.life -= dt;
-      if (p.life <= 0) { scene.remove(p.m); parts.splice(i, 1); continue; }
+      if (p.life <= 0) {
+        if (p.m.parent) p.m.parent.remove(p.m);
+        p.m.material.dispose();
+        parts.splice(i, 1);
+        continue;
+      }
       p.v.y -= p.grav * dt;
       p.m.position.addScaledVector(p.v, dt);
-      p.m.scale.setScalar(p.s * (p.life / p.max));
+      p.m.scale.setScalar(p.s * p.life / p.max);
     }
-
-    for (let i = malhas.length - 1; i >= 0; i--) {
-      const o = malhas[i], u = o.m.material.uniforms;
-      o.vida -= dt;
-      const k = Math.max(0, o.vida / o.max);
-      u.op.value = o.op * k;
-      if (o.cresce) o.m.scale.setScalar(0.15 + o.cresce * (1 - k * k));
-      if (o.vida <= 0) {
-        scene.remove(o.m);
-        o.m.material.dispose();
-        if (o.m.geometry !== anelG && o.m.geometry !== cascaG) o.m.geometry.dispose();
-        malhas.splice(i, 1);
-      }
-    }
-
-    if (pLight.intensity > 0.05) pLight.intensity *= Math.pow(0.08, dt);
-    else pLight.intensity = 0;
+    glow.intensity *= 0.93;
+    tempo.value += dt;
+    atualizarMalhas(dt);
+    ef.tremor *= 0.9;
   };
 });
 

@@ -9,7 +9,7 @@
 <title>ELEMENTARIS — RPG de Fantasia 3D</title>
 <meta name="description" content="Mundo 3D navegável de ELEMENTARIS, um RPG de fantasia. Mapa de 2 km com praça central e quatro aldeias elementais.">
 <link rel="icon" href="data:,">
-<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
@@ -209,35 +209,64 @@
     });
   });
 })();
-
-// Inicia o download do heroData em paralelo com o Three.js para acelerar no celular
-window.__heroDataPromise = fetch('data/heroData.json?v=2').then(function (r) {
-  if (!r.ok) throw new Error('HTTP ' + r.status + ' ao carregar data/heroData.json');
-  return r.text();
-});
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
-<script>
-// Carrega heroData e o bundle do jogo (módulos já concatenados num único escopo)
-(async function () {
-  if (typeof THREE === 'undefined') {
-    throw new Error('Não carregou a biblioteca 3D (Three.js). Confira a internet.');
-  }
-  const el = document.getElementById('heroData');
-  try {
-    el.textContent = await window.__heroDataPromise;
-  } catch (e) {
-    console.error('Falha ao carregar data/heroData.json — sirva a pasta via HTTP.', e);
-    return;
-  }
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+
+// Compatibilidade r128 -> 0.160.0: expõe THREE global para os módulos existentes
+window.THREE = T;
+window.FBXLoader = FBXLoader;
+
+// Baixa em paralelo: heroData (animações de locomoção), hero.fbx e texturas de elementaris_efeitos.html
+async function loadGame() {
+  const [heroJsonText, fbxBuf] = await Promise.all([
+    fetch('data/heroData.json?v=2').then(r => {
+      if (!r.ok) throw new Error('HTTP ' + r.status + ' ao carregar data/heroData.json');
+      return r.text();
+    }),
+    fetch('data/hero.fbx?v=1').then(r => {
+      if (!r.ok) throw new Error('HTTP ' + r.status + ' ao carregar data/hero.fbx');
+      return r.arrayBuffer();
+    })
+  ]);
+
+  document.getElementById('heroData').textContent = heroJsonText;
+
+  // Carrega o FBX e texturas exatamente como em elementaris_efeitos.html (escala altura = 1.8)
+  const mgr = new T.LoadingManager();
+  mgr.setURLModifier(u => u.startsWith('data:') ? u : 'data/hero_cor.jpg?v=1');
+  const fbxObj = new FBXLoader(mgr).parse(fbxBuf, '');
+  const tl = new T.TextureLoader();
+  const map = tl.load('data/hero_cor.jpg?v=1');
+  const nm = tl.load('data/hero_nor.jpg?v=1');
+  map.colorSpace = T.SRGBColorSpace;
+  fbxObj.traverse(n => {
+    if (n.isMesh) {
+      n.material = new T.MeshStandardMaterial({ map, normalMap: nm, roughness: 0.75 });
+      n.castShadow = true;
+      n.receiveShadow = true;
+      n.frustumCulled = false;
+    }
+  });
+  const box = new T.Box3().setFromObject(fbxObj);
+  const k = 1.8 / (box.max.y - box.min.y);
+  fbxObj.scale.multiplyScalar(k);
+  fbxObj.position.y = -box.min.y * k;
+  window.__heroFbxObj = fbxObj;
+
   await new Promise((resolve, reject) => {
     const s = document.createElement('script');
-    s.src = 'js/game.bundle.js?v=8';
+    s.src = 'js/game.bundle.js?v=9';
     s.onload = resolve;
     s.onerror = () => reject(new Error('Falha ao carregar js/game.bundle.js'));
     document.body.appendChild(s);
   });
-})().catch(e => console.error(e));
+}
+
+loadGame().catch(e => console.error(e));
 </script>
 </body>
 </html>

@@ -10,7 +10,7 @@ for(const F of CAVES)for(const s of[-6,6]){const[x,z]=toW(F,s,5);posts.push([x,a
 for(const[x,y,z]of posts)LAMPS.push([x,y+4.3,z]);
 {const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(LAMPS.flat(),3));const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d'),gr=x.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'#fff');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,32,32);
 scene.add(glows=new THREE.Points(g,new THREE.PointsMaterial({map:new THREE.CanvasTexture(c),color:0xffb14a,size:3,transparent:true,opacity:.7,blending:THREE.AdditiveBlending,depthWrite:false})))}
-const pool=[0,1,2,3,4,5].map(()=>{const l=new THREE.PointLight(0xffb560,0,26);scene.add(l);return l});
+const pool=[0,1,2,3,4,5].map(()=>{const l=new THREE.PointLight(0xffb560,0,26,0);scene.add(l);return l});
 ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;sun.castShadow=true;scene.add(sun.target);
 {const s=sun.shadow,ms=isMob?1024:2048;s.mapSize.set(ms,ms);Object.assign(s.camera,{left:-90,right:90,top:90,bottom:-90,near:1,far:600});s.camera.updateProjectionMatrix();s.bias=-.0004;s.normalBias=.6}
 const clip=new THREE.Plane(new THREE.Vector3(0,1,0),1e5);ren.clippingPlanes=[clip];
@@ -40,6 +40,6 @@ function daylight(t){const v=$('h').value,h=v=='auto'?(10+t/15000)%24:+v,a=(h-6)
 night=1-day;SUN.value.set(-Math.cos(a)*sg,Math.max(.18,e*sg),.45).normalize();
 col3(0x17213d,0xaecbe0,0xf0a06a,day,dk*.8,HZ.value);col3(0x050a1c,0x2e66b0,0x4a4a8a,day,dk*.6,ZE.value);col3(0x343f62,0xffffff,0xffb185,day,dk*.8,CL.value);
 fog.color.copy(HZ.value);scene.background.copy(HZ.value);
-col3(0x7f9be0,0xffedcc,0xff9a50,day,dk,sun.color);sun.intensity=mix(.28,.95,day);
-col3(0x536aa8,0xcfe4ff,0xd9a8c0,day,dk*.6,hemi.color);hemi.intensity=mix(.48,.7,day);
+col3(0x7f9be0,0xffedcc,0xff9a50,day,dk,sun.color);sun.intensity=mix(.28,.95,day)*Math.PI;
+col3(0x536aa8,0xcfe4ff,0xd9a8c0,day,dk*.6,hemi.color);hemi.intensity=mix(.48,.7,day)*Math.PI;
 if(glows)glows.material.opacity=.15+.75*night}
