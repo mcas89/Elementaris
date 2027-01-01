@@ -11,7 +11,7 @@
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="css/style.css?v=9">
-<link rel="stylesheet" href="css/hud.css?v=1">
+<link rel="stylesheet" href="css/hud.css?v=2">
 </head>
 <body>
 
@@ -122,7 +122,6 @@
 <!-- Botões de ação à direita (layout fiel ao modelo.png: Rolar, Pular e 3 poderes) -->
 <div id="ctrl" hidden style="--elc:#ff6a1f">
   <button id="act" hidden type="button"></button>
-  <button id="bCorrer" type="button" aria-pressed="false" aria-label="Correr"><span>Correr</span></button>
   <button id="bRolar" type="button" class="btn-sq btn-roll" aria-label="Rolar"><span>Rolar</span></button>
   <button id="bPular" type="button" class="btn-sq btn-jump" aria-label="Pular"><span>Pular</span></button>
   <button type="button" class="pow-orb pow-1" data-pow="0" aria-pressed="true"><span class="pn">Bola de fogo</span></button>
@@ -207,7 +206,8 @@
 })();
 </script>
 
-<script src="js/22-hud.js?v=1"></script>
+<script src="js/22-hud.js?v=2"></script>
+<script src="js/23-mundo-som.js?v=1"></script>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
@@ -257,7 +257,7 @@ async function loadGame() {
 
   await new Promise((resolve, reject) => {
     const s = document.createElement('script');
-    s.src = 'js/game.bundle.js?v=23';
+    s.src = 'js/game.bundle.js?v=24';
     s.onload = resolve;
     s.onerror = () => reject(new Error('Falha ao carregar js/game.bundle.js'));
     document.body.appendChild(s);

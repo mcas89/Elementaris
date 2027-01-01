@@ -2729,6 +2729,7 @@ const _pw = mod('poderes', () => {
       for (const h of [m, d]) spray(paraMundo(h, base), activeCast.cor, 2 + Math.round(c * 6), 0.5 + c * 0.6, 0.16 + c * 0.3, 0.25);
     } else if (!activeCast.saiu) {
       activeCast.saiu = true;
+      if (globalThis.somPoder) globalThis.somPoder(activeCast.elIdx, activeCast.powIdx);
       const n = activeCast.powIdx, carga = activeCast.carga;
       const aqui = forcaIlha(activeCast.elIdx); // bônus ou perda de força da ilha
       if (n === 2) { recargaTotal = aqui.recarga; prontoEm = performance.now() + recargaTotal; }
@@ -2793,7 +2794,7 @@ const _pw = mod('poderes', () => {
   globalThis.triggerPowerFX = startCast;
   globalThis.isPowerCasting = () => !!(activeCast || defT > 0 || hitT > 0);
   globalThis.applyPowerPose = applyPoseStep;
-  globalThis.triggerDefensePose = (dur = 3) => { if (!walk || noAr || swim || rollT > 0 || defT > 0) return; activeCast = null; mem = {}; defEl = elIdx; defT = dur; };
+  globalThis.triggerDefensePose = (dur = 3) => { if (!walk || noAr || swim || rollT > 0 || defT > 0) return; activeCast = null; mem = {}; defEl = elIdx; defT = dur; if (globalThis.somDefesa) globalThis.somDefesa(elIdx); };
   // Chame quando um ataque inimigo atingir a barreira (ainda não há inimigo no jogo)
   globalThis.triggerBlock = () => { if (defT > 0) ef.bloquear(defEl, avatar.position, face); };
   document.querySelectorAll('[data-def]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); globalThis.triggerDefensePose(); }));

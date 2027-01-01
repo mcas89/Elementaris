@@ -96,6 +96,6 @@
   }
   new MutationObserver(elemento).observe($('elRail'), { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
   elemento();
-  icone('.pow-4', 'escudo'); icone('#bPular', 'pular'); icone('#bRolar', 'rolar'); icone('#bCorrer', 'correr');
+  icone('.pow-4', 'escudo'); icone('#bPular', 'pular'); icone('#bRolar', 'rolar');
   pintar();
 })();

@@ -52,8 +52,6 @@ body.playing #pad{left:calc(140*var(--u) + env(safe-area-inset-left,0px));bottom
 #ctrl .btn-roll{right:calc(310*var(--u));bottom:calc(46*var(--u))}
 #ctrl .btn-jump{right:calc(310*var(--u));bottom:calc(166*var(--u))}
 #ctrl #act{position:absolute;right:calc(36*var(--u));bottom:calc(322*var(--u));left:auto;top:auto;transform:none;font-size:calc(11*var(--u))!important;padding:2px;overflow:hidden}
-#ctrl #bCorrer{left:calc(362*var(--u));bottom:calc(232*var(--u));width:calc(70*var(--u))!important;height:calc(70*var(--u))!important;min-width:38px;min-height:38px;font-size:calc(11*var(--u))!important}
-#bCorrer[aria-pressed=true]{box-shadow:0 0 calc(18*var(--u)) #4fd6ff!important}
 /* itens e janelas */
 #itens{left:50%;bottom:calc(22*var(--u));transform:translateX(-50%);display:flex;gap:calc(10*var(--u))}
 #itens button{width:calc(64*var(--u));height:calc(64*var(--u));min-width:40px;min-height:40px;padding:0;position:relative;display:grid;place-items:center;background:var(--vidro);border:calc(2*var(--u)) solid var(--ouro);border-radius:calc(10*var(--u))}
@@ -62,3 +60,4 @@ body.playing #pad{left:calc(140*var(--u) + env(safe-area-inset-left,0px));bottom
 #janela section{width:min(380px,90vw);padding:16px;background:#121c28;border:2px solid var(--ouro);border-radius:14px;font-size:14px}
 #janela button{background:#1c2b40;border:1px solid var(--ouro);border-radius:8px;padding:8px 14px;margin-top:10px}
 #hud2 svg *{color:inherit}
+#bussola{display:inline-block;padding:1px 10px;border-radius:9px;background:#0d1726cc}
