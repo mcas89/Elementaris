@@ -8,6 +8,7 @@ const _pw = mod('poderes', () => {
   scene.add(glow);
 
   const ef = __createEfeitosModule({ T: THREE, scene, glow, altura: () => ren.domElement.height });
+  globalThis.efeitos = ef; // usado pelos vestígios em 20-reacoes.js
   const { EL, DEF, DANO, E, Q, V, W, girar, mirar, mola, choqueOnda, tubo, spray, atualizarMalhas, tempo, fx } = ef;
   const vel = new THREE.Vector3(), antesPos = new THREE.Vector3();
   const SEGUE = ['rajada', 'raios'], AREA = ['meteoros', 'ceu'];
@@ -201,8 +202,8 @@ const _pw = mod('poderes', () => {
       const frente = V(0, 0, 1).applyAxisAngle(V(0, 1, 0), face);
       fx.push({ m: [0.8, 1.1, 1.4][n] * (1 + carga * 0.5), k: 1 + carga * 0.8, tipo, f: E[tipo], o, c: activeCast.cor, t: 0, base,
         vel: AREA.includes(tipo) || SEGUE.includes(tipo) ? 0 : Math.max(0, vel.dot(frente)), frente });
-      // empurra caixas, barris e bolas (impacto imediato)
-      acertar(tipo, base.o, frente, [6, 9, 13][n] * (1 + carga * 0.5), activeCast.elIdx, 1 + carga * 0.8);
+      // colisão real: só marca e causa dano o que o poder encostar
+      lancar(fx[fx.length - 1], [6, 9, 13][n] * (1 + carga * 0.5), activeCast.elIdx, n === 2);
       const w = paraMundo(o, base);
       glow.color.copy(activeCast.cor);
       glow.position.copy(w);
@@ -331,7 +332,9 @@ const _pw = mod('poderes', () => {
       f.base.c = f.tipo === 'onda' ? V() : f.o; // a onda cresce a partir do chão; os outros, das mãos
       ef.base = f.base;
       ef.M = f.m * (0.25 + 0.75 * ef.some(f.t, DUR[f.tipo]));
+      ef.corte = f.corte || 0;
       const fim = f.f(f.o, f.c, f.t);
+      ef.corte = 0;
       ef.M = 1;
       ef.base = null;
       if (fim) fx.splice(i, 1);

@@ -208,5 +208,5 @@ function defesa(d,ativo,pos,yaw,time,dt){impacto=Math.max(0,impacto-dt);sobe=ati
  if(ativo||antes){X=base;cenario(d,time,ativo);if(ativo)escudo(d,time);X=null}}
 function bloquear(d,pos,yaw){const o=pos.clone().add(V(0,0,3.5).applyAxisAngle(EY,yaw));X={o,yaw:yaw+Math.PI};impacto=.5;estouro(d,true);X=null}
 return {EL,DEF,DANO,E,Q,V,W,girar,mirar,mola,P,rnd,spray,tubo,choqueOnda,atualizarMalhas,particulas,tempo,fx,malhas,some,defesa,bloquear,
- set M(v){M=v},set base(v){X=v},get tremor(){return tremor},set tremor(v){tremor=v}};
+ set M(v){M=v},set base(v){X=v},set corte(v){corte=v},get tremor(){return tremor},set tremor(v){tremor=v}};
 }
