@@ -61,6 +61,7 @@ const _pw = mod('poderes', () => {
   // Função pose() copiada literalmente de elementaris_efeitos.html, com suporte a upperOnly (andando) e pés locais
   function pose(p, time, dt, forca, upperOnly) {
     ensureRest();
+    guardar();
     const yaw0 = avatar.rotation.y, Y = V(0, 1, 0), rot = v => v.applyAxisAngle(Y, yaw0);
     if (!upperOnly) {
       rest.forEach((q, b) => b.quaternion.copy(q));
@@ -112,6 +113,22 @@ const _pw = mod('poderes', () => {
       L.f.quaternion.copy(L.f.parent.getWorldQuaternion(Q()).invert().multiply(qTarget));
     }
   }
+
+  ensureRest(); // guarda a pose neutra logo no início (personagem parado)
+  // Cópia dos ossos antes da pose do poder, para desfazer no quadro seguinte
+  const copia = [...rest.keys()].map(b => [b, b.quaternion.clone()]), hipCopia = new THREE.Vector3();
+  let temCopia = false;
+  function guardar() {
+    for (const [b, q] of copia) q.copy(b.quaternion);
+    if (hip) hipCopia.copy(hip.position);
+    temCopia = true;
+  }
+  globalThis.undoPowerPose = () => {
+    if (!temCopia) return;
+    for (const [b, q] of copia) b.quaternion.copy(q);
+    if (hip) hip.position.copy(hipCopia);
+    temCopia = false;
+  };
 
   let activeCast = null, defEl = 0, defT = 0, hitT = 0, hitEl = 0, time = 0, lastT = 0;
 

@@ -101,6 +101,7 @@ else if(landT>0)n='land';
 lastAnimN=n;
 anim.play(n);anim.acts.walk.timeScale=clamp(sp/1.6,.75,2.2);anim.acts.run.timeScale=clamp(sp/6.2,.8,1.65);anim.acts.swim.timeScale=sp>.3?1:.45;
 anim.rig.position.y=swim?.8:(n=='idle'&&!pCast)?Math.sin(performance.now()/650)*.008:0;
+if(typeof undoPowerPose==='function')undoPowerPose(); // devolve os ossos ao estado da animação
 anim.mixer.update(dt);avatar.position.copy(hero);avatar.rotation.y=face;
 if(typeof applyPowerPose==='function')applyPowerPose(dt,sp)}
 
@@ -175,6 +176,7 @@ if(walk){
     curF+=(tf-curF)*smK;curS+=(ts-curS)*smK;curSp+=(tSpd-curSp)*smK;
     const dirLen=Math.hypot(curF,curS);
     if(curSp>.08&&dirLen>.01)move(curF/dirLen,curS/dirLen,dt,curSp);
+    else move(0,0,dt,0); // parado: gravidade e chão continuam valendo
   }
   heroStep(dt);focus.set(hero.x,hero.y+1.6,hero.z);
 }else focus.y=at(focus.x,focus.z);

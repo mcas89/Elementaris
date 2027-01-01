@@ -11,7 +11,7 @@ const piso=(x,z,y,fn)=>{const F=Fr(x,z,0,y);F.in=()=>false;F.floors.push(fn);fra
 function livre(x,z){const h=[];for(let a=0;a<8;a++)h.push(at(x+Math.cos(a*.785)*5,z+Math.sin(a*.785)*5));h.push(at(x,z));
 const ok=Math.max(...h)-Math.min(...h)<1.3&&!wet[Math.round((z+1000)/5)*N+Math.round((x+1000)/5)]&&frames.every(F=>!F.hw||Math.hypot(F.x-x,F.z-z)>F.hw+7)&&solid.every(([a,b,r])=>Math.hypot(a-x,b-z)>r+5);return{ok,y:Math.max(...h)+.3}}
 function lift(x,z,top,fase){const g=new THREE.Group(),m=(geo,mt,y)=>{const a=new THREE.Mesh(geo,mt);a.position.y=y;g.add(a);return a};
-m(new THREE.CylinderGeometry(5.2,4.6,.8,24),MARB,-.4);m(new THREE.TorusGeometry(5,.18,6,32),LUZ,.05).rotation.x=1.5708;scene.add(g);
+m(new THREE.CylinderGeometry(5.2,4.6,.8,24),MARB,-.4);m(new THREE.TorusGeometry(5,.18,6,32),LUZ,.05).rotation.x=1.5708;g.userData.dyn=1;scene.add(g);
 const base=livre(x,z).y,F=piso(x,z,base,(a,b)=>Math.hypot(a,b)<5.4?0:null);g.position.set(x,base,z);
 const anel=new THREE.Mesh(new THREE.TorusGeometry(5.8,.3,6,32),LUZ);anel.rotation.x=1.5708;anel.position.set(x,base,z);scene.add(anel);lifts.push({g,F,x,z,base,top,fase})}
 // ilha grande: acesso pelo sul, onde o parapeito é aberto

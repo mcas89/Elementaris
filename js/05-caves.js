@@ -78,7 +78,7 @@ let ac,vol,inside=null,near=null;
 function sound(){if(ac)return;const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();const b=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;const s=ac.createBufferSource(),f=ac.createBiquadFilter();vol=ac.createGain();vol.gain.value=0;f.frequency.value=900;s.buffer=b;s.loop=true;s.connect(f);f.connect(vol);vol.connect(ac.destination);s.start()}
 // Movimento com colisões e pisos
 const _close=[];
-function move(f,s,dt,spd){_close.length=0;for(let i=0;i<frames.length;i++){const F=frames[i];if(Math.hypot(F.x-hero.x,F.z-hero.z)<80)_close.push(F)}const close=_close,v=(spd!==undefined?spd:rollT>0?(inside?3.5:4.5):keys.ShiftLeft||keys.ShiftRight||correr?(inside?6:12):4)*dt,c=Math.cos(yaw),n=Math.sin(yaw),dx=(-n*f+c*s)*v*(swim?.5:1),dz=(-c*f-n*s)*v*(swim?.5:1),steps=Math.ceil(Math.hypot(dx,dz)/.4)||1;
+function move(f,s,dt,spd){_close.length=0;for(let i=0;i<frames.length;i++){const F=frames[i];if(Math.hypot(F.x-hero.x,F.z-hero.z)<80)_close.push(F)}const close=_close,v=(spd!==undefined?spd:rollT>0?(inside?3.5:4.5):keys.ShiftLeft||keys.ShiftRight||correr?(inside?6:12):4)*dt,c=Math.cos(yaw),n=Math.sin(yaw),dx=(-n*f+c*s)*v*(swim?.5:1),dz=(-c*f-n*s)*v*(swim?.5:1),steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.4))||1;
 let ground=null;for(let k=0;k<steps;k++){let x=clamp(hero.x+dx/steps,-998,998),z=clamp(hero.z+dz/steps,-998,998);
 for(const[a,b,r]of solid){const e=Math.hypot(x-a,z-b);if(e<r&&e>0){x=a+(x-a)/e*r;z=b+(z-b)/e*r}}
 for(const F of close)for(const w of F.walls){if(!w.on||hero.y+1.7<w.y0||hero.y+.6>w.y1)continue;let[a,b]=loc(F,x,z);const px=w.hw+.5-Math.abs(a-w.x),pz=w.hd+.5-Math.abs(b-w.z);if(px>0&&pz>0){if(px<pz)a+=a<w.x?-px:px;else b+=b<w.z?-pz:pz;[x,z]=toW(F,a,b)}}
@@ -88,7 +88,7 @@ for(const[a,b,r,h]of decks)if(Math.hypot(x-a,z-b)<r&&h<=hero.y+1.6&&h>y)y=h;
 let stop=false;for(const F of CAVES){const p=loc(F,x,z);if(Math.abs(p[0])<31.5&&p[1]<=0&&p[1]>-56&&hero.y<F.y+3)continue;const h=F.mound(...p);if(h===null)continue;if(h<=hero.y+1.6)y=Math.max(y,h);else{const o=F.mound(...loc(F,hero.x,hero.z));if(o===null||o<=hero.y+1.6)stop=true}}
 {const p=loc(W,x,z);if(Math.abs(p[0])<9&&p[1]<5&&p[1]>-6&&Math.abs(p[0])>2.6){const q=toW(W,p[0]*.85,p[1]);x=q[0];z=q[1]}}
 if(hero.y-groundAt(hero.x,hero.z)>8&&hero.y-y>1.2)stop=true;
-if(!stop){hero.x=x;hero.z=z;ground=y}}
+if(!stop||(!dx&&!dz)){hero.x=x;hero.z=z;ground=y}}
 if(ground===null)ground=hero.y;
 if(swim){noAr=false;vy=0;const h=waterAt(hero.x,hero.z);hero.y=h?Math.max(ground,h[2]-1.2):ground}
 else if(!noAr&&ground>=hero.y-.8){hero.y=ground;vy=0}

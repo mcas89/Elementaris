@@ -389,7 +389,7 @@ let ac,vol,inside=null,near=null;
 function sound(){if(ac)return;const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();const b=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;const s=ac.createBufferSource(),f=ac.createBiquadFilter();vol=ac.createGain();vol.gain.value=0;f.frequency.value=900;s.buffer=b;s.loop=true;s.connect(f);f.connect(vol);vol.connect(ac.destination);s.start()}
 // Movimento com colisões e pisos
 const _close=[];
-function move(f,s,dt,spd){_close.length=0;for(let i=0;i<frames.length;i++){const F=frames[i];if(Math.hypot(F.x-hero.x,F.z-hero.z)<80)_close.push(F)}const close=_close,v=(spd!==undefined?spd:rollT>0?(inside?3.5:4.5):keys.ShiftLeft||keys.ShiftRight||correr?(inside?6:12):4)*dt,c=Math.cos(yaw),n=Math.sin(yaw),dx=(-n*f+c*s)*v*(swim?.5:1),dz=(-c*f-n*s)*v*(swim?.5:1),steps=Math.ceil(Math.hypot(dx,dz)/.4)||1;
+function move(f,s,dt,spd){_close.length=0;for(let i=0;i<frames.length;i++){const F=frames[i];if(Math.hypot(F.x-hero.x,F.z-hero.z)<80)_close.push(F)}const close=_close,v=(spd!==undefined?spd:rollT>0?(inside?3.5:4.5):keys.ShiftLeft||keys.ShiftRight||correr?(inside?6:12):4)*dt,c=Math.cos(yaw),n=Math.sin(yaw),dx=(-n*f+c*s)*v*(swim?.5:1),dz=(-c*f-n*s)*v*(swim?.5:1),steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.4))||1;
 let ground=null;for(let k=0;k<steps;k++){let x=clamp(hero.x+dx/steps,-998,998),z=clamp(hero.z+dz/steps,-998,998);
 for(const[a,b,r]of solid){const e=Math.hypot(x-a,z-b);if(e<r&&e>0){x=a+(x-a)/e*r;z=b+(z-b)/e*r}}
 for(const F of close)for(const w of F.walls){if(!w.on||hero.y+1.7<w.y0||hero.y+.6>w.y1)continue;let[a,b]=loc(F,x,z);const px=w.hw+.5-Math.abs(a-w.x),pz=w.hd+.5-Math.abs(b-w.z);if(px>0&&pz>0){if(px<pz)a+=a<w.x?-px:px;else b+=b<w.z?-pz:pz;[x,z]=toW(F,a,b)}}
@@ -399,7 +399,7 @@ for(const[a,b,r,h]of decks)if(Math.hypot(x-a,z-b)<r&&h<=hero.y+1.6&&h>y)y=h;
 let stop=false;for(const F of CAVES){const p=loc(F,x,z);if(Math.abs(p[0])<31.5&&p[1]<=0&&p[1]>-56&&hero.y<F.y+3)continue;const h=F.mound(...p);if(h===null)continue;if(h<=hero.y+1.6)y=Math.max(y,h);else{const o=F.mound(...loc(F,hero.x,hero.z));if(o===null||o<=hero.y+1.6)stop=true}}
 {const p=loc(W,x,z);if(Math.abs(p[0])<9&&p[1]<5&&p[1]>-6&&Math.abs(p[0])>2.6){const q=toW(W,p[0]*.85,p[1]);x=q[0];z=q[1]}}
 if(hero.y-groundAt(hero.x,hero.z)>8&&hero.y-y>1.2)stop=true;
-if(!stop){hero.x=x;hero.z=z;ground=y}}
+if(!stop||(!dx&&!dz)){hero.x=x;hero.z=z;ground=y}}
 if(ground===null)ground=hero.y;
 if(swim){noAr=false;vy=0;const h=waterAt(hero.x,hero.z);hero.y=h?Math.max(ground,h[2]-1.2):ground}
 else if(!noAr&&ground>=hero.y-.8){hero.y=ground;vy=0}
@@ -1209,6 +1209,7 @@ else if(landT>0)n='land';
 lastAnimN=n;
 anim.play(n);anim.acts.walk.timeScale=clamp(sp/1.6,.75,2.2);anim.acts.run.timeScale=clamp(sp/6.2,.8,1.65);anim.acts.swim.timeScale=sp>.3?1:.45;
 anim.rig.position.y=swim?.8:(n=='idle'&&!pCast)?Math.sin(performance.now()/650)*.008:0;
+if(typeof undoPowerPose==='function')undoPowerPose(); // devolve os ossos ao estado da animação
 anim.mixer.update(dt);avatar.position.copy(hero);avatar.rotation.y=face;
 if(typeof applyPowerPose==='function')applyPowerPose(dt,sp)}
 
@@ -1283,6 +1284,7 @@ if(walk){
     curF+=(tf-curF)*smK;curS+=(ts-curS)*smK;curSp+=(tSpd-curSp)*smK;
     const dirLen=Math.hypot(curF,curS);
     if(curSp>.08&&dirLen>.01)move(curF/dirLen,curS/dirLen,dt,curSp);
+    else move(0,0,dt,0); // parado: gravidade e chão continuam valendo
   }
   heroStep(dt);focus.set(hero.x,hero.y+1.6,hero.z);
 }else focus.y=at(focus.x,focus.z);
@@ -1612,7 +1614,7 @@ const piso=(x,z,y,fn)=>{const F=Fr(x,z,0,y);F.in=()=>false;F.floors.push(fn);fra
 function livre(x,z){const h=[];for(let a=0;a<8;a++)h.push(at(x+Math.cos(a*.785)*5,z+Math.sin(a*.785)*5));h.push(at(x,z));
 const ok=Math.max(...h)-Math.min(...h)<1.3&&!wet[Math.round((z+1000)/5)*N+Math.round((x+1000)/5)]&&frames.every(F=>!F.hw||Math.hypot(F.x-x,F.z-z)>F.hw+7)&&solid.every(([a,b,r])=>Math.hypot(a-x,b-z)>r+5);return{ok,y:Math.max(...h)+.3}}
 function lift(x,z,top,fase){const g=new THREE.Group(),m=(geo,mt,y)=>{const a=new THREE.Mesh(geo,mt);a.position.y=y;g.add(a);return a};
-m(new THREE.CylinderGeometry(5.2,4.6,.8,24),MARB,-.4);m(new THREE.TorusGeometry(5,.18,6,32),LUZ,.05).rotation.x=1.5708;scene.add(g);
+m(new THREE.CylinderGeometry(5.2,4.6,.8,24),MARB,-.4);m(new THREE.TorusGeometry(5,.18,6,32),LUZ,.05).rotation.x=1.5708;g.userData.dyn=1;scene.add(g);
 const base=livre(x,z).y,F=piso(x,z,base,(a,b)=>Math.hypot(a,b)<5.4?0:null);g.position.set(x,base,z);
 const anel=new THREE.Mesh(new THREE.TorusGeometry(5.8,.3,6,32),LUZ);anel.rotation.x=1.5708;anel.position.set(x,base,z);scene.add(anel);lifts.push({g,F,x,z,base,top,fase})}
 // ilha grande: acesso pelo sul, onde o parapeito é aberto
@@ -1929,6 +1931,7 @@ const _pw = mod('poderes', () => {
   // Função pose() copiada literalmente de elementaris_efeitos.html, com suporte a upperOnly (andando) e pés locais
   function pose(p, time, dt, forca, upperOnly) {
     ensureRest();
+    guardar();
     const yaw0 = avatar.rotation.y, Y = V(0, 1, 0), rot = v => v.applyAxisAngle(Y, yaw0);
     if (!upperOnly) {
       rest.forEach((q, b) => b.quaternion.copy(q));
@@ -1980,6 +1983,22 @@ const _pw = mod('poderes', () => {
       L.f.quaternion.copy(L.f.parent.getWorldQuaternion(Q()).invert().multiply(qTarget));
     }
   }
+
+  ensureRest(); // guarda a pose neutra logo no início (personagem parado)
+  // Cópia dos ossos antes da pose do poder, para desfazer no quadro seguinte
+  const copia = [...rest.keys()].map(b => [b, b.quaternion.clone()]), hipCopia = new THREE.Vector3();
+  let temCopia = false;
+  function guardar() {
+    for (const [b, q] of copia) q.copy(b.quaternion);
+    if (hip) hipCopia.copy(hip.position);
+    temCopia = true;
+  }
+  globalThis.undoPowerPose = () => {
+    if (!temCopia) return;
+    for (const [b, q] of copia) b.quaternion.copy(q);
+    if (hip) hip.position.copy(hipCopia);
+    temCopia = false;
+  };
 
   let activeCast = null, defEl = 0, defT = 0, hitT = 0, hitEl = 0, time = 0, lastT = 0;
 
