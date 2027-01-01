@@ -12,7 +12,7 @@ const _pw = mod('poderes', () => {
   const { EL, DEF, DANO, E, Q, V, W, girar, mirar, mola, choqueOnda, tubo, spray, atualizarMalhas, tempo, fx } = ef;
   const vel = new THREE.Vector3(), antesPos = new THREE.Vector3();
   const SEGUE = ['rajada', 'raios'], AREA = ['meteoros', 'ceu'];
-  const DUR = { bola: 1.3, rajada: 1.3, canhao: 1.3, raios: .7, esfera: 1.7, onda: 1.8, tsunami: 2.4, torre: 3, meteoros: 1.4, ceu: 1.8 };
+  const DUR = { bolhas: 2, bolasfogo: 2, bola: 1.3, rajada: 1.3, canhao: 1.3, raios: .7, esfera: 1.7, onda: 1.8, tsunami: 2.4, torre: 3, meteoros: 1.4, ceu: 1.8 };
   const paraMundo = (p, b) => p.clone().applyAxisAngle(V(0, 1, 0), b.yaw).add(b.o);
   const maos = b => {
     const local = n => N(n).getWorldPosition(V()).sub(b.o).applyAxisAngle(V(0, 1, 0), -b.yaw);
