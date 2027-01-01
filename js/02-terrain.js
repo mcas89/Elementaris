@@ -34,7 +34,8 @@ const dh=get(x,z).h-p.h,cap=Math.max(-dh,.05)*sp*water*3;
 if(dh>0||sed>cap){const a=dh>0?Math.min(dh,sed):(sed-cap)*.3;sed-=a;change(p,a)}else{const a=Math.min((cap-sed)*.3,-dh,1.2);sed+=a;change(p,-a)}
 sp=Math.sqrt(Math.max(0,sp*sp-dh*.3));water*=.96}}}
 function at(x,z){const a=clamp((x+1000)/5,0,N-1.001),b=clamp((z+1000)/5,0,N-1.001),i=a|0,j=b|0,u=a-i,v=b-j,k=j*N+i;
-return mix(mix(H[k],H[k+1],u),mix(H[k+N],H[k+N+1],u),v)}
+// mesmos triângulos da malha desenhada, para os pés baterem com o chão visível
+return u+v<=1?H[k]+(H[k+1]-H[k])*u+(H[k+N]-H[k])*v:H[k+N+1]+(H[k+N]-H[k+N+1])*(1-u)+(H[k+1]-H[k+N+1])*(1-v)}
 const CUT_FLOORS=[];
 function groundAt(x,z){let y=at(x,z);for(const fn of CUT_FLOORS){const cf=fn(x,z);if(cf!==null&&cf<y)y=cf}return y}
 function samples(p,step){const o=[];for(let s=0;s<p.length-1;s++){const a=p[s],b=p[s+1],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/step);

@@ -60,7 +60,8 @@ const dh=get(x,z).h-p.h,cap=Math.max(-dh,.05)*sp*water*3;
 if(dh>0||sed>cap){const a=dh>0?Math.min(dh,sed):(sed-cap)*.3;sed-=a;change(p,a)}else{const a=Math.min((cap-sed)*.3,-dh,1.2);sed+=a;change(p,-a)}
 sp=Math.sqrt(Math.max(0,sp*sp-dh*.3));water*=.96}}}
 function at(x,z){const a=clamp((x+1000)/5,0,N-1.001),b=clamp((z+1000)/5,0,N-1.001),i=a|0,j=b|0,u=a-i,v=b-j,k=j*N+i;
-return mix(mix(H[k],H[k+1],u),mix(H[k+N],H[k+N+1],u),v)}
+// mesmos triângulos da malha desenhada, para os pés baterem com o chão visível
+return u+v<=1?H[k]+(H[k+1]-H[k])*u+(H[k+N]-H[k])*v:H[k+N+1]+(H[k+N]-H[k+N+1])*(1-u)+(H[k+1]-H[k+N+1])*(1-v)}
 const CUT_FLOORS=[];
 function groundAt(x,z){let y=at(x,z);for(const fn of CUT_FLOORS){const cf=fn(x,z);if(cf!==null&&cf<y)y=cf}return y}
 function samples(p,step){const o=[];for(let s=0;s<p.length-1;s++){const a=p[s],b=p[s+1],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/step);
@@ -394,6 +395,7 @@ let ground=null;for(let k=0;k<steps;k++){let x=clamp(hero.x+dx/steps,-998,998),z
 for(const[a,b,r]of solid){const e=Math.hypot(x-a,z-b);if(e<r&&e>0){x=a+(x-a)/e*r;z=b+(z-b)/e*r}}
 for(const F of close)for(const w of F.walls){if(!w.on||hero.y+1.7<w.y0||hero.y+.6>w.y1)continue;let[a,b]=loc(F,x,z);const px=w.hw+.5-Math.abs(a-w.x),pz=w.hd+.5-Math.abs(b-w.z);if(px>0&&pz>0){if(px<pz)a+=a<w.x?-px:px;else b+=b<w.z?-pz:pz;[x,z]=toW(F,a,b)}}
 const[cx,cz,topo]=colide(x,z,hero.y);x=cx;z=cz;
+if(!swim&&!waterAt(x,z))[x,z]=ladeira(x,z);
 let y=groundAt(x,z);if(topo!==null&&topo>y)y=topo;for(const F of close){const p=loc(F,x,z);for(const fn of F.floors){const h=fn(...p);if(h!==null&&F.y+h<=hero.y+1.6&&F.y+h>y)y=F.y+h}}
 for(const[a,b,r,h]of decks)if(Math.hypot(x-a,z-b)<r&&h<=hero.y+1.6&&h>y)y=h;
 let stop=false;for(const F of CAVES){const p=loc(F,x,z);if(Math.abs(p[0])<31.5&&p[1]<=0&&p[1]>-56&&hero.y<F.y+3)continue;const h=F.mound(...p);if(h===null)continue;if(h<=hero.y+1.6)y=Math.max(y,h);else{const o=F.mound(...loc(F,hero.x,hero.z));if(o===null||o<=hero.y+1.6)stop=true}}
@@ -1158,6 +1160,15 @@ fbxQuedas.forEach((clip,idx)=>{
 let cur=null;function play(n){if(cur===n||!acts[n])return;const a=acts[n].reset().play();if(cur&&acts[cur])a.crossFadeFrom(acts[cur],.18,false);cur=n}
 play('idle');mixer.update(0);
 return{play,acts,mixer,rig,obj,bones,boneMap,fbxQuedas,get cur(){return cur}}})();
+// ===== LADEIRAS: acima de SUBIDA_MAX (subida / distância; 1 = 45°) o herói desliza de lado =====
+const SUBIDA_MAX=1;
+function ladeira(x,z){const dx=x-hero.x,dz=z-hero.z,d=Math.hypot(dx,dz);if(d<1e-4)return[x,z];
+const h=at(x,z),sobe=(h-at(hero.x,hero.z))/d;
+if(h<=hero.y+.02||sobe<=0)return[x,z]; // ponte, piso, pulo por cima ou descida
+if(sobe<=SUBIDA_MAX){const f=1-.4*sobe/SUBIDA_MAX;return[hero.x+dx*f,hero.z+dz*f]} // subindo cansa: até 40% mais lento
+let gx=at(hero.x+.5,hero.z)-at(hero.x-.5,hero.z),gz=at(hero.x,hero.z+.5)-at(hero.x,hero.z-.5);const g=Math.hypot(gx,gz);if(g<1e-4)return[hero.x,hero.z];
+gx/=g;gz/=g;const p=Math.max(0,dx*gx+dz*gz),nx=x-gx*p,nz=z-gz*p;
+return at(nx,nz)-at(hero.x,hero.z)>Math.hypot(nx-hero.x,nz-hero.z)*SUBIDA_MAX?[hero.x,hero.z]:[nx,nz]}
 // ===== FÍSICA E ESTADOS DO PERSONAGEM =====
 let landT=0,castT=0,rollT=0,correr=false,face=Math.PI,lastX=0,lastZ=0,wasJump=false,wasCast=false,wasRoll=false;
 // Estado do analógico: direção normalizada (inX, inY) e suavização de velocidade
