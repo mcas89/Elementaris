@@ -134,6 +134,7 @@
   <button type="button" class="pow-orb pow-1" data-pow="0" aria-pressed="true"><span class="pn">Bola de fogo</span></button>
   <button type="button" class="pow-orb pow-2" data-pow="1" aria-pressed="false"><span class="pn">Lança-chamas</span></button>
   <button type="button" class="pow-orb pow-3" data-pow="2" aria-pressed="false"><span class="pn">Meteoros</span></button>
+  <button type="button" class="pow-orb pow-4" data-def aria-pressed="false" aria-label="Defesa"><span>Defesa</span></button>
 </div>
 
 <div id="info"></div>
@@ -259,7 +260,7 @@ async function loadGame() {
 
   await new Promise((resolve, reject) => {
     const s = document.createElement('script');
-    s.src = 'js/game.bundle.js?v=9';
+    s.src = 'js/game.bundle.js?v=10';
     s.onload = resolve;
     s.onerror = () => reject(new Error('Falha ao carregar js/game.bundle.js'));
     document.body.appendChild(s);

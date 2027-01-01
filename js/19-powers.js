@@ -7,14 +7,16 @@ const _pw = mod('poderes', () => {
   const glow = new THREE.PointLight(0xffffff, 0, 8);
   scene.add(glow);
 
-  // Grupo local de efeitos posicionado no personagem (x, y, z) e girado em face
-  // Assim TODAS as fórmulas literais de E (z=0 -> z=3.5) funcionam em qualquer lugar e direção do mapa!
-  const fxGroup = new THREE.Group();
-  fxGroup.background = scene.background;
-  scene.add(fxGroup);
-
-  const ef = __createEfeitosModule({ T: THREE, scene, fxGroup, glow });
-  const { EL, DEF, DANO, PLANO, E, Q, V, W, girar, mirar, mola, choqueOnda, tubo, spray, atualizarMalhas, tempo, parts, fx, malhas } = ef;
+  const ef = __createEfeitosModule({ T: THREE, scene, glow, altura: () => ren.domElement.height });
+  const { EL, DEF, DANO, E, Q, V, W, girar, mirar, mola, choqueOnda, tubo, spray, atualizarMalhas, tempo, fx } = ef;
+  const vel = new THREE.Vector3(), antesPos = new THREE.Vector3();
+  const SEGUE = ['rajada', 'raios'], AREA = ['meteoros', 'ceu'];
+  const DUR = { bola: 1.3, rajada: 1.3, canhao: 1.3, raios: .7, esfera: 1.7, onda: 1.8, tsunami: 2.4, torre: 3, meteoros: 1.4, ceu: 1.8 };
+  const paraMundo = (p, b) => p.clone().applyAxisAngle(V(0, 1, 0), b.yaw).add(b.o);
+  const maos = b => {
+    const local = n => N(n).getWorldPosition(V()).sub(b.o).applyAxisAngle(V(0, 1, 0), -b.yaw);
+    return [local('L_Hand'), local('R_Hand')];
+  };
 
   let elIdx = 0, powIdx = 0;
   try {
@@ -111,18 +113,13 @@ const _pw = mod('poderes', () => {
     }
   }
 
-  let activeCast = null, defT = 0, hitT = 0, hitEl = 0, time = 0, lastT = 0;
+  let activeCast = null, defEl = 0, defT = 0, hitT = 0, hitEl = 0, time = 0, lastT = 0;
 
   function startCast(idxOverride) {
     if (!walk || noAr || swim || rollT > 0 || activeCast) return false;
     if (typeof idxOverride === 'number' && idxOverride >= 0 && idxOverride < 3) powIdx = idxOverride;
     const e = EL[elIdx];
     const p = e.p[powIdx];
-    // Atualiza o frame local do efeito para a posição e direção atuais do personagem
-    fxGroup.position.copy(hero);
-    fxGroup.rotation.y = face;
-    fxGroup.updateMatrixWorld(true);
-    ef.setTarget(fxGroup);
     mem = {};
     activeCast = { p, t: 0, saiu: false, cor: new THREE.Color(e.cor), elIdx, powIdx };
     renderUI();
@@ -143,8 +140,7 @@ const _pw = mod('poderes', () => {
       return;
     }
     if (defT > 0) {
-      defT -= dt;
-      pose(DEF[elIdx], time, dt, 1.8, upperOnly);
+      pose(DEF[defEl], time, dt, 1.8, upperOnly);
       return;
     }
     if (!activeCast) return;
@@ -162,24 +158,26 @@ const _pw = mod('poderes', () => {
     pose(atual, time, dt, t < 0.55 ? 0.8 : t < 1.25 ? 2.2 : 0.6, upperOnly);
     avatar.updateMatrixWorld(true);
 
-    // Mãos convertidas para o espaço local do fxGroup (onde o atacante está em z=0, igual ao HTML!)
-    const m = fxGroup.worldToLocal(N('L_Hand').getWorldPosition(V()));
-    const d = fxGroup.worldToLocal(N('R_Hand').getWorldPosition(V()));
+    // Origem calculada AGORA, com a posição e direção atuais (nunca fica para trás)
+    const base = { o: avatar.position.clone(), yaw: face };
+    const [m, d] = maos(base);
     if (t < 0.68) {
-      spray(d, activeCast.cor, 2, 0.5, 0.16, 0.25);
-      spray(m, activeCast.cor, 2, 0.5, 0.16, 0.25);
+      for (const h of [m, d]) spray(paraMundo(h, base), activeCast.cor, 2, 0.5, 0.16, 0.25);
     } else if (!activeCast.saiu) {
       activeCast.saiu = true;
       const n = activeCast.powIdx;
       const o = tipo == 'bola' || tipo == 'raios' ? d : m.clone().lerp(d, 0.5);
-      fx.push({ m: [0.8, 1.1, 1.4][n], f: E[tipo], o, c: activeCast.cor, t: 0 });
+      const frente = V(0, 0, 1).applyAxisAngle(V(0, 1, 0), face);
+      fx.push({ m: [0.8, 1.1, 1.4][n], tipo, f: E[tipo], o, c: activeCast.cor, t: 0, base,
+        vel: AREA.includes(tipo) || SEGUE.includes(tipo) ? 0 : Math.max(0, vel.dot(frente)), frente });
+      const w = paraMundo(o, base);
       glow.color.copy(activeCast.cor);
-      glow.position.copy(fxGroup.localToWorld(o.clone()));
+      glow.position.copy(w);
       glow.intensity = 15 + n * 15;
-      choqueOnda(o, activeCast.cor, 0.5 + n * 0.3);
+      choqueOnda(w, activeCast.cor, 0.5 + n * 0.3);
       for (let i = 0; i < 5 + n * 3; i++) {
         const dir = V(ef.rnd(2), ef.rnd(2), ef.rnd(2)).normalize().multiplyScalar(0.5 + n * 0.3);
-        tubo([o.clone(), o.clone().add(dir)], 0.05 + n * 0.02, activeCast.cor, 0.7, 0.3);
+        tubo([w.clone(), w.clone().add(dir)], 0.05 + n * 0.02, activeCast.cor, 0.7, 0.3);
       }
     }
     if (t > 1.8) activeCast = null;
@@ -226,7 +224,10 @@ const _pw = mod('poderes', () => {
   globalThis.triggerPowerFX = startCast;
   globalThis.isPowerCasting = () => !!(activeCast || defT > 0 || hitT > 0);
   globalThis.applyPowerPose = applyPoseStep;
-  globalThis.triggerDefensePose = (dur = 1.2) => { if (!walk || noAr || swim || rollT > 0) return; activeCast = null; mem = {}; defT = dur; };
+  globalThis.triggerDefensePose = (dur = 3) => { if (!walk || noAr || swim || rollT > 0 || defT > 0) return; activeCast = null; mem = {}; defEl = elIdx; defT = dur; };
+  // Chame quando um ataque inimigo atingir a barreira (ainda não há inimigo no jogo)
+  globalThis.triggerBlock = () => { if (defT > 0) ef.bloquear(defEl, avatar.position, face); };
+  document.querySelectorAll('[data-def]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); globalThis.triggerDefensePose(); }));
   globalThis.triggerHitPose = (el = elIdx, dur = 0.9) => { if (!walk || noAr || swim) return; activeCast = null; mem = {}; hitEl = el; hitT = dur; };
   globalThis.getElementState = () => ({ elIdx, powIdx, el: EL[elIdx] });
   globalThis.verifyAllPoses = () => {
@@ -245,6 +246,7 @@ const _pw = mod('poderes', () => {
     if (e.code === 'Digit1') setPower(0, true);
     else if (e.code === 'Digit2') setPower(1, true);
     else if (e.code === 'Digit3') setPower(2, true);
+    else if (e.code === 'Digit4') globalThis.triggerDefensePose();
   });
 
   renderUI();
@@ -254,27 +256,28 @@ const _pw = mod('poderes', () => {
     const dt = lastT ? Math.min((t - lastT) / 1000, 0.05) : 0;
     lastT = t;
     if (!dt) return;
+    vel.copy(avatar.position).sub(antesPos).divideScalar(dt); vel.y = 0;
+    if (vel.length() > 40) vel.set(0, 0, 0); // teleporte
+    antesPos.copy(avatar.position);
     for (let i = fx.length - 1; i >= 0; i--) {
       const f = fx[i];
       f.t += dt;
-      ef.M = f.m;
+      if (SEGUE.includes(f.tipo)) {
+        f.base = { o: avatar.position.clone(), yaw: face };
+        const [m, d] = maos(f.base);
+        f.o = f.tipo == 'raios' ? d : m.lerp(d, 0.5);
+      } else if (f.vel) f.base.o.addScaledVector(f.frente, f.vel * dt);
+      ef.base = f.base;
+      ef.M = f.m * (0.25 + 0.75 * ef.some(f.t, DUR[f.tipo]));
       const fim = f.f(f.o, f.c, f.t);
       ef.M = 1;
+      ef.base = null;
       if (fim) fx.splice(i, 1);
     }
-    for (let i = parts.length - 1; i >= 0; i--) {
-      const p = parts[i];
-      p.life -= dt;
-      if (p.life <= 0) {
-        if (p.m.parent) p.m.parent.remove(p.m);
-        p.m.material.dispose();
-        parts.splice(i, 1);
-        continue;
-      }
-      p.v.y -= p.grav * dt;
-      p.m.position.addScaledVector(p.v, dt);
-      p.m.scale.setScalar(p.s * p.life / p.max);
-    }
+    const ativo = defT > 0 && walk;
+    if (ativo) defT -= dt;
+    ef.defesa(defEl, ativo, avatar.position, face, t / 1000, dt);
+    ef.particulas(dt);
     glow.intensity *= 0.93;
     tempo.value += dt;
     atualizarMalhas(dt);
