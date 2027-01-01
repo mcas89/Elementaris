@@ -10,7 +10,7 @@
 <meta name="description" content="Mundo 3D navegável de ELEMENTARIS, um RPG de fantasia. Mapa de 2 km com praça central e quatro aldeias elementais.">
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
 
@@ -112,51 +112,28 @@
   </button>
 </div>
 
-<!-- Analógico RPG fixo à esquerda (decorativo/guia; o toque real usa #stick em toda a metade esquerda) -->
-<div id="pad" aria-hidden="true">
-  <span class="pad-dir pad-u"></span>
-  <span class="pad-dir pad-d"></span>
-  <span class="pad-dir pad-l"></span>
-  <span class="pad-dir pad-r"></span>
+<!-- Coluna esquerda de elementos (conforme modelo.png — todos liberados para teste) -->
+<div id="elRail" hidden role="radiogroup" aria-label="Elementos">
+  <button type="button" class="el-orb" data-el="0" style="--el:#ff6a1f" aria-pressed="true">Fogo</button>
+  <button type="button" class="el-orb" data-el="1" style="--el:#2f9bff" aria-pressed="false">Água</button>
+  <button type="button" class="el-orb" data-el="2" style="--el:#b8ffe4" aria-pressed="false">Ar</button>
+  <button type="button" class="el-orb" data-el="3" style="--el:#d9a6ff" aria-pressed="false">Raio</button>
+</div>
+
+<!-- Analógico fixo à esquerda embaixo -->
+<div id="pad" aria-label="Controle analógico">
   <i class="pad-knob"></i>
 </div>
 <div id="stick" hidden><i></i></div>
 
-<!-- Botões de ação em arco estilo RPG à direita -->
-<div id="ctrl" hidden>
+<!-- Botões de ação à direita (layout fiel ao modelo.png: Rolar, Pular e 3 poderes) -->
+<div id="ctrl" hidden style="--elc:#ff6a1f">
   <button id="act" hidden type="button"></button>
-  <button id="bCorrer" type="button" aria-pressed="false" class="btn-run" aria-label="Correr">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M13 4v4l3 2"/><path d="m7 21 3-6-2-3 4-4 3 3 4 1"/><circle cx="15" cy="4" r="1.6" fill="currentColor" stroke="none"/>
-    </svg>
-    <span>Correr</span>
-  </button>
-  <button id="bMagia" type="button" class="btn-magic" aria-label="Magia">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 17v4"/><path d="M17 19h4"/>
-    </svg>
-    <span>Magia</span>
-  </button>
-  <button id="bRolar" type="button" class="btn-roll" aria-label="Rolar">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>
-    </svg>
-    <span>Rolar</span>
-  </button>
-  <button id="bPular" type="button" class="btn-jump" aria-label="Pular">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>
-    </svg>
-    <span>Pular</span>
-  </button>
-</div>
-
-<!-- Barra compacta de poderes do elemento ativo (todos liberados para teste) -->
-<div id="powBar" hidden style="--elc:#ff6a1f" role="toolbar" aria-label="Poderes elementais">
-  <button type="button" id="elBadge" title="Trocar elemento" aria-label="Trocar elemento">Fogo</button>
-  <button type="button" class="pow-btn" data-pow="0" aria-pressed="true"><i>1</i><span class="pn">Bola de fogo</span></button>
-  <button type="button" class="pow-btn" data-pow="1" aria-pressed="false"><i>2</i><span class="pn">Lança-chamas</span></button>
-  <button type="button" class="pow-btn" data-pow="2" aria-pressed="false"><i>3</i><span class="pn">Meteoros</span></button>
+  <button id="bRolar" type="button" class="btn-sq btn-roll" aria-label="Rolar"><span>Rolar</span></button>
+  <button id="bPular" type="button" class="btn-sq btn-jump" aria-label="Pular"><span>Pular</span></button>
+  <button type="button" class="pow-orb pow-1" data-pow="0" aria-pressed="true"><span class="pn">Bola de fogo</span></button>
+  <button type="button" class="pow-orb pow-2" data-pow="1" aria-pressed="false"><span class="pn">Lança-chamas</span></button>
+  <button type="button" class="pow-orb pow-3" data-pow="2" aria-pressed="false"><span class="pn">Meteoros</span></button>
 </div>
 
 <div id="info"></div>
@@ -195,8 +172,8 @@
     var active = inicio.hidden;
     document.body.classList.toggle('playing', active);
     hudTop.hidden = !active;
-    var pb = document.getElementById('powBar');
-    if (pb) pb.hidden = !active;
+    var er = document.getElementById('elRail');
+    if (er) er.hidden = !active;
   });
   obs.observe(inicio, { attributes: true, attributeFilter: ['hidden'] });
   document.getElementById('top').addEventListener('click', closeCfg);
@@ -224,13 +201,10 @@
     b.addEventListener('click', function () { pickEl(+b.getAttribute('data-el')); });
   });
   document.getElementById('selEl').addEventListener('change', function (e) { pickEl(+e.target.value); });
-  document.getElementById('elBadge').addEventListener('click', function () {
-    var cur = typeof window.getElementState === 'function' ? window.getElementState().elIdx : 0;
-    pickEl((cur + 1) % 4);
-  });
   document.querySelectorAll('[data-pow]').forEach(function (b) {
     b.addEventListener('pointerdown', function (e) {
       e.preventDefault();
+      e.stopPropagation();
       if (typeof window.selectPower === 'function') window.selectPower(+b.getAttribute('data-pow'), true);
     });
   });
@@ -258,7 +232,7 @@ window.__heroDataPromise = fetch('data/heroData.json?v=2').then(function (r) {
   }
   await new Promise((resolve, reject) => {
     const s = document.createElement('script');
-    s.src = 'js/game.bundle.js?v=6';
+    s.src = 'js/game.bundle.js?v=7';
     s.onload = resolve;
     s.onerror = () => reject(new Error('Falha ao carregar js/game.bundle.js'));
     document.body.appendChild(s);

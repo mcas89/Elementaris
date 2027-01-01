@@ -178,100 +178,131 @@ button:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:
 }
 #hudTop svg{width:20px;height:20px;color:var(--gold-hi)}
 
-/* ===== Analógico fixo estilo RPG à esquerda ===== */
+/* ===== Coluna esquerda de elementos (modelo.png) ===== */
+#elRail{
+  position:fixed;
+  left:calc(14px + env(safe-area-inset-left,0px));
+  top:calc(52px + env(safe-area-inset-top,0px));
+  display:flex;flex-direction:column;gap:8px;z-index:7;
+}
+.el-orb{
+  width:50px;height:50px;padding:0;border-radius:50%;
+  display:grid;place-items:center;
+  font:700 10px Georgia,serif;line-height:1.05;text-align:center;
+  background:rgba(13,20,30,.72);color:#e8e3d6;
+  border:2px dashed rgba(200,206,216,.52);
+  box-shadow:0 4px 12px rgba(0,0,0,.45);
+  touch-action:none;
+}
+.el-orb[aria-pressed="true"]{
+  border:2.5px solid #fff;
+  background:var(--el);color:#fff;
+  text-shadow:0 1px 3px rgba(0,0,0,.55);
+  box-shadow:0 0 16px color-mix(in srgb,var(--el) 70%,transparent),0 4px 14px rgba(0,0,0,.5);
+}
+@media (max-height:460px){
+  #elRail{top:calc(40px + env(safe-area-inset-top,0px));gap:5px}
+  .el-orb{width:40px;height:40px;font-size:9px}
+}
+
+/* ===== Analógico fixo estilo modelo.png à esquerda embaixo ===== */
 #pad{
   display:none;
   position:fixed;
-  left:calc(22px + env(safe-area-inset-left,0px));
-  bottom:calc(20px + env(safe-area-inset-bottom,0px));
-  width:118px;height:118px;border-radius:50%;
-  background:radial-gradient(circle,rgba(13,23,30,.22) 35%,rgba(13,23,30,.58) 100%);
-  border:2px solid rgba(216,183,104,.48);
-  box-shadow:0 6px 20px rgba(0,0,0,.45),inset 0 0 18px rgba(0,0,0,.45);
-  pointer-events:none;z-index:5;
-  transition:opacity .15s;
+  left:calc(32px + env(safe-area-inset-left,0px));
+  bottom:calc(18px + env(safe-area-inset-bottom,0px));
+  width:116px;height:116px;border-radius:50%;
+  background:rgba(15,23,34,.35);
+  border:2.5px solid rgba(200,210,224,.55);
+  box-shadow:0 6px 20px rgba(0,0,0,.4),inset 0 0 14px rgba(0,0,0,.35);
+  touch-action:none;pointer-events:auto;z-index:7;
 }
 body.playing #pad{display:block}
 .pad-knob{
   position:absolute;left:50%;top:50%;
-  width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;
-  background:radial-gradient(circle at 35% 30%,rgba(246,226,165,.78),rgba(197,159,76,.48) 70%,rgba(40,30,12,.6));
-  border:2px solid rgba(246,226,165,.72);
-  box-shadow:0 4px 12px rgba(0,0,0,.55);
+  width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;
+  background:rgba(205,212,222,.72);
+  border:2px solid rgba(255,255,255,.55);
+  box-shadow:0 3px 12px rgba(0,0,0,.5);
+  pointer-events:none;
 }
-.pad-dir{
-  position:absolute;width:8px;height:8px;
-  border-right:2px solid rgba(216,183,104,.55);
-  border-top:2px solid rgba(216,183,104,.55);
-}
-.pad-u{top:10px;left:50%;margin-left:-4px;transform:rotate(-45deg)}
-.pad-d{bottom:10px;left:50%;margin-left:-4px;transform:rotate(135deg)}
-.pad-l{left:10px;top:50%;margin-top:-4px;transform:rotate(-135deg)}
-.pad-r{right:10px;top:50%;margin-top:-4px;transform:rotate(45deg)}
 
-/* Stick ativo seguindo o dedo na metade esquerda */
+/* Stick flutuante de toque na metade esquerda do canvas */
 #stick{
-  position:fixed;width:118px;height:118px;margin:-59px;
-  border:2px solid rgba(246,226,165,.85);border-radius:50%;
-  background:radial-gradient(circle,rgba(13,23,30,.2) 30%,rgba(13,23,30,.58) 100%);
-  box-shadow:0 6px 22px rgba(0,0,0,.5),0 0 14px rgba(216,183,104,.22);
+  position:fixed;width:116px;height:116px;margin:-58px;
+  border:2.5px solid rgba(200,210,224,.65);border-radius:50%;
+  background:rgba(15,23,34,.35);
+  box-shadow:0 6px 22px rgba(0,0,0,.45);
   pointer-events:none;z-index:6;
 }
 #stick i{
-  position:absolute;left:35px;top:35px;width:48px;height:48px;border-radius:50%;
-  background:radial-gradient(circle at 35% 30%,#f8e7b2,#c9a24e 75%,#6a4f1b);
-  border:2px solid #fff0c4;
-  box-shadow:0 4px 14px rgba(0,0,0,.6);
+  position:absolute;left:35px;top:35px;width:46px;height:46px;border-radius:50%;
+  background:rgba(215,222,232,.82);
+  border:2px solid rgba(255,255,255,.7);
+  box-shadow:0 3px 12px rgba(0,0,0,.55);
 }
 
-/* ===== Botões de ação em arco estilo RPG à direita ===== */
+/* ===== Botões de ação à direita (layout fiel ao modelo.png) ===== */
 #ctrl{
   position:fixed;
   right:calc(16px + env(safe-area-inset-right,0px));
   bottom:calc(16px + env(safe-area-inset-bottom,0px));
-  width:186px;height:178px;
-  pointer-events:none;z-index:6;
+  width:254px;height:166px;
+  pointer-events:none;z-index:7;
 }
 #ctrl button{
   position:absolute;pointer-events:auto;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-  padding:0;border-radius:50%;
-  font:600 10px system-ui,sans-serif;letter-spacing:.03em;text-transform:uppercase;
+  display:flex;align-items:center;justify-content:center;
+  padding:4px;text-align:center;line-height:1.1;
   color:#f5ecd4;
-  background:radial-gradient(circle at 35% 28%,rgba(34,50,62,.88),rgba(11,19,25,.9));
-  border:2px solid rgba(216,183,104,.82);
-  box-shadow:0 6px 18px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.16);
   touch-action:none;user-select:none;-webkit-user-select:none;
-  transition:transform .08s,box-shadow .12s,background .12s;
+  transition:transform .08s,box-shadow .12s;
 }
-#ctrl button svg{width:21px;height:21px}
-#ctrl button:active{transform:scale(.91);box-shadow:0 2px 8px rgba(0,0,0,.7),0 0 14px rgba(246,226,165,.45)}
+#ctrl button:active{transform:scale(.92)}
 
-/* Posições em arco para o polegar direito */
+/* Botões quadrados arredondados (Rolar embaixo, Pular acima — estilo Defesa do modelo.png) */
+#ctrl .btn-sq{
+  right:180px;width:68px;height:68px;border-radius:16px;
+  font:700 12px Georgia,serif;letter-spacing:.02em;
+  background:rgba(13,20,30,.88);
+  border:1.5px solid rgba(216,183,104,.75);
+  box-shadow:0 6px 18px rgba(0,0,0,.55);
+}
+#ctrl .btn-roll{bottom:0}
 #ctrl .btn-jump{
-  right:0;bottom:0;width:72px;height:72px;font-size:10px;
-  border-color:#f0d48a;
-  background:radial-gradient(circle at 35% 28%,rgba(90,72,30,.9),rgba(22,28,32,.92));
+  bottom:78px;
+  border-color:#f0d48a;color:#f8e7b2;
+  background:rgba(34,29,18,.88);
 }
-#ctrl .btn-jump svg{width:26px;height:26px;color:#f8e7b2}
-#ctrl .btn-roll{
-  right:84px;bottom:6px;width:58px;height:58px;
-  border-color:#5ec8d8;
+
+/* Poderes circulares à direita (Bola / Lança-chamas / Meteoros) */
+#ctrl .pow-orb{
+  border-radius:50%;
+  font:700 10.5px Georgia,serif;
+  background:color-mix(in srgb,var(--elc) 58%,#1a1410);
+  border:2px solid color-mix(in srgb,var(--elc) 90%,#ffdca0);
+  color:#fff6e8;text-shadow:0 1px 3px rgba(0,0,0,.6);
+  box-shadow:0 6px 18px rgba(0,0,0,.55),0 0 12px color-mix(in srgb,var(--elc) 35%,transparent);
 }
-#ctrl .btn-roll svg{color:#92e8f5}
-#ctrl .btn-magic{
-  right:14px;bottom:84px;width:58px;height:58px;
-  border-color:#b98cff;
+#ctrl .pow-orb[aria-pressed="true"]{
+  border-color:#fff2c8;
+  box-shadow:0 0 16px color-mix(in srgb,var(--elc) 70%,transparent),0 6px 18px rgba(0,0,0,.55);
 }
-#ctrl .btn-magic svg{color:#d8bfff}
-#ctrl .btn-run{
-  right:84px;bottom:78px;width:50px;height:50px;font-size:9px;
+#ctrl .pow-1{right:98px;bottom:2px;width:68px;height:68px}
+#ctrl .pow-2{right:0;bottom:0;width:86px;height:86px;font-size:11.5px}
+#ctrl .pow-3{
+  right:10px;bottom:98px;width:66px;height:66px;
+  background:rgba(13,20,30,.72);
+  border:2px dashed color-mix(in srgb,var(--elc) 65%,#dce2ec);
 }
-#ctrl .btn-run svg{width:18px;height:18px}
-#ctrl button[aria-pressed="true"]{
-  background:radial-gradient(circle at 35% 28%,#f2d892,#b8923e);
-  color:#141e25;border-color:#fff2c8;
-  box-shadow:0 0 16px rgba(246,226,165,.6),0 4px 12px rgba(0,0,0,.5);
+
+@media (max-height:460px){
+  #ctrl{width:230px;height:148px}
+  #ctrl .btn-sq{right:162px;width:60px;height:60px;font-size:11px}
+  #ctrl .btn-jump{bottom:68px}
+  #ctrl .pow-1{right:88px;width:60px;height:60px;font-size:9.5px}
+  #ctrl .pow-2{width:76px;height:76px;font-size:10.5px}
+  #ctrl .pow-3{right:8px;bottom:86px;width:58px;height:58px;font-size:9.5px}
 }
 /* ===== Seletor de elemento no menu inicial ===== */
 .el-pick{display:flex;flex-direction:column;align-items:center;gap:8px}
@@ -293,50 +324,6 @@ body.playing #pad{display:block}
   background:color-mix(in srgb,var(--el) 26%,#0d171e);
   border-color:var(--el);color:#fff;
   box-shadow:0 0 14px color-mix(in srgb,var(--el) 60%,transparent),0 4px 14px rgba(0,0,0,.55);
-}
-
-/* ===== Barra de poderes durante o jogo (centro inferior) ===== */
-#powBar{
-  position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));
-  transform:translateX(-50%);
-  display:flex;align-items:center;gap:5px;padding:4px 6px;
-  border-radius:24px;
-  background:rgba(10,18,24,.72);
-  border:1px solid rgba(216,183,104,.55);
-  box-shadow:0 6px 18px rgba(0,0,0,.5);
-  z-index:6;max-width:calc(100vw - 320px);
-}
-#elBadge{
-  padding:5px 10px;border-radius:18px;
-  font:700 10px system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;
-  color:#0d171e;background:var(--elc);border:none;white-space:nowrap;
-  box-shadow:0 0 10px color-mix(in srgb,var(--elc) 60%,transparent);
-}
-.pow-btn{
-  display:flex;align-items:center;gap:4px;
-  padding:5px 9px;border-radius:16px;
-  font:600 10px system-ui,sans-serif;white-space:nowrap;
-  background:rgba(255,255,255,.06);color:#f3ead2e6;
-  border:1px solid rgba(255,255,255,.16);
-  touch-action:none;
-}
-.pow-btn i{
-  font-style:normal;width:14px;height:14px;border-radius:50%;
-  display:inline-grid;place-items:center;font-size:9px;
-  background:rgba(0,0,0,.45);color:var(--elc);
-}
-.pow-btn[aria-pressed="true"]{
-  background:color-mix(in srgb,var(--elc) 26%,#0d171e);
-  border-color:var(--elc);color:#fff;
-  box-shadow:0 0 10px color-mix(in srgb,var(--elc) 45%,transparent);
-}
-@media (max-width:740px){
-  #powBar{
-    bottom:auto;top:calc(52px + env(safe-area-inset-top,0px));
-    max-width:calc(100vw - 24px);gap:4px;padding:3px 5px;
-  }
-  .pow-btn{padding:4px 7px;font-size:9px}
-  .pow-btn i{display:none}
 }
 
 #ctrl #act{

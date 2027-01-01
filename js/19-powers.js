@@ -288,6 +288,7 @@ float a=modo<.5?f*1.3+s*.45+.04:pow(d,2.5);gl_FragColor=vec4(cor*(1.+f),a*op);}`
   let lastT = 0;
 
   function trigger(idxOverride) {
+    if (noAr || swim || rollT > 0) return;
     if (typeof idxOverride === 'number' && idxOverride >= 0 && idxOverride < 3) powIdx = idxOverride;
     const el = ELEMENTARIS_POWERS[elIdx];
     const [, tipo] = el.p[powIdx];
@@ -309,27 +310,27 @@ float a=modo<.5?f*1.3+s*.45+.04:pow(d,2.5);gl_FragColor=vec4(cor*(1.+f),a*op);}`
 
   function renderUI() {
     const el = ELEMENTARIS_POWERS[elIdx];
+    const ctrl = document.getElementById('ctrl');
+    if (ctrl) ctrl.style.setProperty('--elc', el.cor);
     const bar = document.getElementById('powBar');
     if (bar) {
       bar.style.setProperty('--elc', el.cor);
       const badge = document.getElementById('elBadge');
       if (badge) badge.textContent = el.n;
-      const btns = bar.querySelectorAll('.pow-btn');
-      btns.forEach((b, j) => {
-        const p = el.p[j];
-        if (!p) return;
-        const lbl = b.querySelector('.pn');
-        if (lbl) lbl.textContent = p[0];
-        b.setAttribute('aria-pressed', j === powIdx ? 'true' : 'false');
-      });
     }
+    document.querySelectorAll('[data-pow]').forEach(b => {
+      const j = +b.getAttribute('data-pow');
+      const p = el.p[j];
+      if (!p) return;
+      const lbl = b.querySelector('.pn');
+      if (lbl) lbl.textContent = p[0];
+      b.setAttribute('aria-pressed', j === powIdx ? 'true' : 'false');
+    });
     document.querySelectorAll('[data-el]').forEach(b => {
       b.setAttribute('aria-pressed', +b.getAttribute('data-el') === elIdx ? 'true' : 'false');
     });
     const sel = document.getElementById('selEl');
     if (sel) sel.value = String(elIdx);
-    const magLbl = document.querySelector('#bMagia span');
-    if (magLbl) magLbl.textContent = el.p[powIdx][0].split(' ')[0];
   }
 
   function setElement(i) {
