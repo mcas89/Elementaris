@@ -21,11 +21,14 @@ for(const r of R.slice(1))for(let i=0;i<6;i++)prop(r.x+(i-3)*3,r.z+14+i%2*3,i);
 for(const[x,z]of[[-640,-260],[220,200],[-200,720],[-500,-355],[-250,-375]])for(let i=0;i<3;i++)prop(x+i*4-4,z+i*3,i);
 // caixas e barris das lojas e casas: saem do grupo da construção e perdem a parede fixa
 for(const{F,m,r}of SOLTAVEIS){scene.attach(m);if(m.wall)m.wall.on=false;props.push({m,v:new THREE.Vector3(),r,sleep:true,wet:false})}
+// caixas empilhadas: cada uma lembra em qual está apoiada, para cair quando a base sair
+for(const p of props){const P=p.m.position;p.base=p.sleep&&props.find(o=>{const B=o.m.position,h=P.y-B.y;return h>.4&&h<1.7&&Math.hypot(P.x-B.x,P.z-B.z)<.7})||null}
 function physics(t){const dt=Math.min((t-plast)/1000,.05)||0;plast=t;const c=walk?hero:focus;
 const hw=walk&&waterAt(hero.x,hero.z);swim=!!hw&&hero.y<hw[2]-.3;
 if(swim){hero.y=Math.max(hero.y,hw[2]-1.2);hero.x+=hw[4]*1.5*dt;hero.z+=hw[5]*1.5*dt;if((stepT-=dt)<0){splash(hero.x,hw[2],hero.z,.6);stepT=.45}}
 for(const p of props){const P=p.m.position,v=p.v,e=Math.hypot(P.x-c.x,P.z-c.z);p.m.visible=e<250;if(e>150)continue;
 if(walk&&Math.hypot(P.x-hero.x,P.z-hero.z)<p.r+.7&&Math.abs(P.y-hero.y-.8)<2){const a=Math.atan2(P.z-hero.z,P.x-hero.x);v.x=Math.cos(a)*6;v.z=Math.sin(a)*6;p.sleep=false;P.x=hero.x+Math.cos(a)*(p.r+.7);P.z=hero.z+Math.sin(a)*(p.r+.7)}
+if(p.base){const B=p.base.m.position;if(Math.hypot(P.x-B.x,P.z-B.z)>.8||P.y-B.y>1.8){p.base=null;p.sleep=false}}
 if(p.sleep)continue;v.y-=20*dt;const w=waterAt(P.x,P.z);let wet=false;
 if(w&&P.y-p.r<w[2]){wet=true;const sub=clamp((w[2]-P.y+p.r)/(p.r*2),0,1);v.y+=36*sub*dt;v.multiplyScalar(1-2.2*dt);v.x+=w[4]*4*dt;v.z+=w[5]*4*dt;if(!p.wet)splash(P.x,w[2],P.z,clamp(-v.y/6,.3,1.5))}p.wet=wet;
 P.addScaledVector(v,dt);

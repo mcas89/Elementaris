@@ -279,10 +279,10 @@ function baterNaParede(hit,elemento,maximo,dir){
   const chave=Math.round(hit.x)+','+Math.round(hit.z),larg={x:.25+Math.abs(hit.nz)*tam*.6,z:.25+Math.abs(hit.nx)*tam*.6};
   marca(hit,y,elemento,tam);
   if(elemento===0){                               // queima até apagar com água ou se afastar
-    emissor('parede'+chave,()=>[x,y-.4,z],0,o=>chamas(o,maximo?1.5:1,larg));
+    emissor('parede'+chave,()=>[x,y-.4,z],12,o=>chamas(o,maximo?1.5:1,larg));
   }else if(elemento===3){                         // fica eletrizada do mesmo jeito
     faiscas(x,y,z);
-    emissor('choque'+chave,()=>[x,y,z],0,o=>arcos(o,tam*.8,larg));
+    emissor('choque'+chave,()=>[x,y,z],12,o=>arcos(o,tam*.8,larg));
   }else if(elemento===1){                         // água: respingo e gotejamento curtos
     apagarPerto(hit.x,hit.z,maximo?7:4);
     jorro(x,y,z,corEl(1),maximo?90:45,6,11,.25,.8);jorro(x,y,z,'#e8f7ff',20,5,11,.14,.6);

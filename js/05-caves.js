@@ -88,7 +88,6 @@ let y=groundAt(x,z);if(topo!==null&&topo>y)y=topo;for(const F of close){const p=
 for(const[a,b,r,h]of decks)if(Math.hypot(x-a,z-b)<r&&h<=hero.y+1.6&&h>y)y=h;
 let stop=false;for(const F of CAVES){const p=loc(F,x,z);if(Math.abs(p[0])<31.5&&p[1]<=0&&p[1]>-56&&hero.y<F.y+3)continue;const h=F.mound(...p);if(h===null)continue;if(h<=hero.y+1.6)y=Math.max(y,h);else{const o=F.mound(...loc(F,hero.x,hero.z));if(o===null||o<=hero.y+1.6)stop=true}}
 {const p=loc(W,x,z);if(Math.abs(p[0])<9&&p[1]<5&&p[1]>-6&&Math.abs(p[0])>2.6){const q=toW(W,p[0]*.85,p[1]);x=q[0];z=q[1]}}
-if(hero.y-groundAt(hero.x,hero.z)>8&&hero.y-y>1.2)stop=true;
 if(!stop||(!dx&&!dz)){hero.x=x;hero.z=z;ground=y}}
 if(ground===null)ground=hero.y;
 if(swim){noAr=false;vy=0;const h=waterAt(hero.x,hero.z);hero.y=h?Math.max(ground,h[2]-1.2):ground}

@@ -21,8 +21,10 @@ g.boundingBox.getCenter(C).applyMatrix4(M);
 let hx,hz,a=0;
 if(reto){const b=g.boundingBox;hx=(b.max.x-b.min.x)/2*Math.abs(S.x);hz=(b.max.z-b.min.z)/2*Math.abs(S.z);a=E.y}else{hx=(bb.max.x-bb.min.x)/2;hz=(bb.max.z-bb.min.z)/2}
 if(Math.max(hx,hz)>6)continue;                       // construções grandes já têm colisão própria
-const h=at(C.x,C.z);if(y1<h+STEP||y0>h+14)continue;   // rasteiro ou muito alto
-colAdd(redondo&&reto?{x:C.x,z:C.z,r:(hx+hz)/2*.85,y0,y1}:{x:C.x,z:C.z,hx,hz,c:Math.cos(a),s:Math.sin(a),y0,y1})}}}
+const h=at(C.x,C.z);if(y1<h+STEP||y0>h+14)continue;
+if(h-groundAt(C.x,C.z)>.5&&y1<h+2)continue;          // dentro de fosso ou canal: não prende quem cai   // rasteiro ou muito alto
+const pedra=/Sphere|Octahedron|Icosahedron|Dodecahedron/.test(t); // pedra inclinada também é redonda, para dar para contornar
+colAdd(redondo&&(reto||pedra)?{x:C.x,z:C.z,r:(hx+hz)/2*(reto?.85:.7),y0,y1}:{x:C.x,z:C.z,hx,hz,c:Math.cos(a),s:Math.sin(a),y0,y1})}}}
 for(const k of o.children)visit(k)};
 visit(scene);
 for(const t of TREES){const[x,y,z,r,i,n]=t;colAdd({x,z,r,y0:y-1,y1:y+12,i,n,t})}}

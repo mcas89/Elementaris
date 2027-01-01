@@ -404,7 +404,6 @@ let y=groundAt(x,z);if(topo!==null&&topo>y)y=topo;for(const F of close){const p=
 for(const[a,b,r,h]of decks)if(Math.hypot(x-a,z-b)<r&&h<=hero.y+1.6&&h>y)y=h;
 let stop=false;for(const F of CAVES){const p=loc(F,x,z);if(Math.abs(p[0])<31.5&&p[1]<=0&&p[1]>-56&&hero.y<F.y+3)continue;const h=F.mound(...p);if(h===null)continue;if(h<=hero.y+1.6)y=Math.max(y,h);else{const o=F.mound(...loc(F,hero.x,hero.z));if(o===null||o<=hero.y+1.6)stop=true}}
 {const p=loc(W,x,z);if(Math.abs(p[0])<9&&p[1]<5&&p[1]>-6&&Math.abs(p[0])>2.6){const q=toW(W,p[0]*.85,p[1]);x=q[0];z=q[1]}}
-if(hero.y-groundAt(hero.x,hero.z)>8&&hero.y-y>1.2)stop=true;
 if(!stop||(!dx&&!dz)){hero.x=x;hero.z=z;ground=y}}
 if(ground===null)ground=hero.y;
 if(swim){noAr=false;vy=0;const h=waterAt(hero.x,hero.z);hero.y=h?Math.max(ground,h[2]-1.2):ground}
@@ -1048,11 +1047,14 @@ for(const r of R.slice(1))for(let i=0;i<6;i++)prop(r.x+(i-3)*3,r.z+14+i%2*3,i);
 for(const[x,z]of[[-640,-260],[220,200],[-200,720],[-500,-355],[-250,-375]])for(let i=0;i<3;i++)prop(x+i*4-4,z+i*3,i);
 // caixas e barris das lojas e casas: saem do grupo da construção e perdem a parede fixa
 for(const{F,m,r}of SOLTAVEIS){scene.attach(m);if(m.wall)m.wall.on=false;props.push({m,v:new THREE.Vector3(),r,sleep:true,wet:false})}
+// caixas empilhadas: cada uma lembra em qual está apoiada, para cair quando a base sair
+for(const p of props){const P=p.m.position;p.base=p.sleep&&props.find(o=>{const B=o.m.position,h=P.y-B.y;return h>.4&&h<1.7&&Math.hypot(P.x-B.x,P.z-B.z)<.7})||null}
 function physics(t){const dt=Math.min((t-plast)/1000,.05)||0;plast=t;const c=walk?hero:focus;
 const hw=walk&&waterAt(hero.x,hero.z);swim=!!hw&&hero.y<hw[2]-.3;
 if(swim){hero.y=Math.max(hero.y,hw[2]-1.2);hero.x+=hw[4]*1.5*dt;hero.z+=hw[5]*1.5*dt;if((stepT-=dt)<0){splash(hero.x,hw[2],hero.z,.6);stepT=.45}}
 for(const p of props){const P=p.m.position,v=p.v,e=Math.hypot(P.x-c.x,P.z-c.z);p.m.visible=e<250;if(e>150)continue;
 if(walk&&Math.hypot(P.x-hero.x,P.z-hero.z)<p.r+.7&&Math.abs(P.y-hero.y-.8)<2){const a=Math.atan2(P.z-hero.z,P.x-hero.x);v.x=Math.cos(a)*6;v.z=Math.sin(a)*6;p.sleep=false;P.x=hero.x+Math.cos(a)*(p.r+.7);P.z=hero.z+Math.sin(a)*(p.r+.7)}
+if(p.base){const B=p.base.m.position;if(Math.hypot(P.x-B.x,P.z-B.z)>.8||P.y-B.y>1.8){p.base=null;p.sleep=false}}
 if(p.sleep)continue;v.y-=20*dt;const w=waterAt(P.x,P.z);let wet=false;
 if(w&&P.y-p.r<w[2]){wet=true;const sub=clamp((w[2]-P.y+p.r)/(p.r*2),0,1);v.y+=36*sub*dt;v.multiplyScalar(1-2.2*dt);v.x+=w[4]*4*dt;v.z+=w[5]*4*dt;if(!p.wet)splash(P.x,w[2],P.z,clamp(-v.y/6,.3,1.5))}p.wet=wet;
 P.addScaledVector(v,dt);
@@ -1094,8 +1096,10 @@ g.boundingBox.getCenter(C).applyMatrix4(M);
 let hx,hz,a=0;
 if(reto){const b=g.boundingBox;hx=(b.max.x-b.min.x)/2*Math.abs(S.x);hz=(b.max.z-b.min.z)/2*Math.abs(S.z);a=E.y}else{hx=(bb.max.x-bb.min.x)/2;hz=(bb.max.z-bb.min.z)/2}
 if(Math.max(hx,hz)>6)continue;                       // construções grandes já têm colisão própria
-const h=at(C.x,C.z);if(y1<h+STEP||y0>h+14)continue;   // rasteiro ou muito alto
-colAdd(redondo&&reto?{x:C.x,z:C.z,r:(hx+hz)/2*.85,y0,y1}:{x:C.x,z:C.z,hx,hz,c:Math.cos(a),s:Math.sin(a),y0,y1})}}}
+const h=at(C.x,C.z);if(y1<h+STEP||y0>h+14)continue;
+if(h-groundAt(C.x,C.z)>.5&&y1<h+2)continue;          // dentro de fosso ou canal: não prende quem cai   // rasteiro ou muito alto
+const pedra=/Sphere|Octahedron|Icosahedron|Dodecahedron/.test(t); // pedra inclinada também é redonda, para dar para contornar
+colAdd(redondo&&(reto||pedra)?{x:C.x,z:C.z,r:(hx+hz)/2*(reto?.85:.7),y0,y1}:{x:C.x,z:C.z,hx,hz,c:Math.cos(a),s:Math.sin(a),y0,y1})}}}
 for(const k of o.children)visit(k)};
 visit(scene);
 for(const t of TREES){const[x,y,z,r,i,n]=t;colAdd({x,z,r,y0:y-1,y1:y+12,i,n,t})}}
@@ -1168,11 +1172,12 @@ let cur=null;function play(n){if(cur===n||!acts[n])return;const a=acts[n].reset(
 play('idle');mixer.update(0);
 return{play,acts,mixer,rig,obj,bones,boneMap,fbxQuedas,get cur(){return cur}}})();
 // ===== LADEIRAS: acima de SUBIDA_MAX (subida / distância; 1 = 45°) o herói desliza de lado =====
-const SUBIDA_MAX=1;
+const SUBIDA_MAX=1,ESCALADA_MAX=3; // 3 = cerca de 72°
 function ladeira(x,z){const dx=x-hero.x,dz=z-hero.z,d=Math.hypot(dx,dz);if(d<1e-4)return[x,z];
 const h=at(x,z),sobe=(h-at(hero.x,hero.z))/d;
 if(h<=hero.y+.02||sobe<=0)return[x,z]; // ponte, piso, pulo por cima ou descida
 if(sobe<=SUBIDA_MAX){const f=1-.4*sobe/SUBIDA_MAX;return[hero.x+dx*f,hero.z+dz*f]} // subindo cansa: até 40% mais lento
+if(noAr||sobe<=ESCALADA_MAX)return[hero.x+dx*.35,hero.z+dz*.35]; // íngreme: escala devagar, sem travar
 let gx=at(hero.x+.5,hero.z)-at(hero.x-.5,hero.z),gz=at(hero.x,hero.z+.5)-at(hero.x,hero.z-.5);const g=Math.hypot(gx,gz);if(g<1e-4)return[hero.x,hero.z];
 gx/=g;gz/=g;const p=Math.max(0,dx*gx+dz*gz),nx=x-gx*p,nz=z-gz*p;
 return at(nx,nz)-at(hero.x,hero.z)>Math.hypot(nx-hero.x,nz-hero.z)*SUBIDA_MAX?[hero.x,hero.z]:[nx,nz]}
@@ -2167,10 +2172,10 @@ function baterNaParede(hit,elemento,maximo,dir){
   const chave=Math.round(hit.x)+','+Math.round(hit.z),larg={x:.25+Math.abs(hit.nz)*tam*.6,z:.25+Math.abs(hit.nx)*tam*.6};
   marca(hit,y,elemento,tam);
   if(elemento===0){                               // queima até apagar com água ou se afastar
-    emissor('parede'+chave,()=>[x,y-.4,z],0,o=>chamas(o,maximo?1.5:1,larg));
+    emissor('parede'+chave,()=>[x,y-.4,z],12,o=>chamas(o,maximo?1.5:1,larg));
   }else if(elemento===3){                         // fica eletrizada do mesmo jeito
     faiscas(x,y,z);
-    emissor('choque'+chave,()=>[x,y,z],0,o=>arcos(o,tam*.8,larg));
+    emissor('choque'+chave,()=>[x,y,z],12,o=>arcos(o,tam*.8,larg));
   }else if(elemento===1){                         // água: respingo e gotejamento curtos
     apagarPerto(hit.x,hit.z,maximo?7:4);
     jorro(x,y,z,corEl(1),maximo?90:45,6,11,.25,.8);jorro(x,y,z,'#e8f7ff',20,5,11,.14,.6);

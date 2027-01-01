@@ -51,11 +51,12 @@ let cur=null;function play(n){if(cur===n||!acts[n])return;const a=acts[n].reset(
 play('idle');mixer.update(0);
 return{play,acts,mixer,rig,obj,bones,boneMap,fbxQuedas,get cur(){return cur}}})();
 // ===== LADEIRAS: acima de SUBIDA_MAX (subida / distância; 1 = 45°) o herói desliza de lado =====
-const SUBIDA_MAX=1;
+const SUBIDA_MAX=1,ESCALADA_MAX=3; // 3 = cerca de 72°
 function ladeira(x,z){const dx=x-hero.x,dz=z-hero.z,d=Math.hypot(dx,dz);if(d<1e-4)return[x,z];
 const h=at(x,z),sobe=(h-at(hero.x,hero.z))/d;
 if(h<=hero.y+.02||sobe<=0)return[x,z]; // ponte, piso, pulo por cima ou descida
 if(sobe<=SUBIDA_MAX){const f=1-.4*sobe/SUBIDA_MAX;return[hero.x+dx*f,hero.z+dz*f]} // subindo cansa: até 40% mais lento
+if(noAr||sobe<=ESCALADA_MAX)return[hero.x+dx*.35,hero.z+dz*.35]; // íngreme: escala devagar, sem travar
 let gx=at(hero.x+.5,hero.z)-at(hero.x-.5,hero.z),gz=at(hero.x,hero.z+.5)-at(hero.x,hero.z-.5);const g=Math.hypot(gx,gz);if(g<1e-4)return[hero.x,hero.z];
 gx/=g;gz/=g;const p=Math.max(0,dx*gx+dz*gz),nx=x-gx*p,nz=z-gz*p;
 return at(nx,nz)-at(hero.x,hero.z)>Math.hypot(nx-hero.x,nz-hero.z)*SUBIDA_MAX?[hero.x,hero.z]:[nx,nz]}
