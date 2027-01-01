@@ -8,7 +8,7 @@ ORDER = [
     '05-caves.js', '06-plaza-villages.js', '07-lights-daynight.js', '08-wind.js',
     '09-fire-village.js', '10-temples.js', '11-water-village.js', '12-physics-water.js', '12b-collision.js',
     '13-hero-controls.js', '14-fantasy.js', '15-storm-village.js', '16-air-village.js',
-    '17-elevators-clouds.js', '19-efeitos-literal.js', '19-powers.js', '18-main.js',
+    '17-elevators-clouds.js', '19-efeitos-literal.js', '20-reacoes.js', '19-powers.js', '18-main.js',
 ]
 parts = ['"use strict";\n']
 for fn in ORDER:

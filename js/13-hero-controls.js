@@ -197,7 +197,7 @@ const view=[900,1500,2400][q],mata=[200,480,820][q],cutDist=view*1.6+220,nearTre
 for(const c of chunks){const dd=Math.hypot(c.x-focus.x,c.z-focus.z),on=!walk||dd<cutDist,l=walk?(dd<250+q*120?0:dd<700?1:2):(q?0:1);
 c.lod.forEach((m,i)=>m.visible=on&&i==l);const trees=!lid.value&&(walk?dd<mata:dist<1800||q>0);for(const m of c.trees){m.visible=on&&trees&&m.userData.near==(walk&&dd<nearTree);m.count=m.userData.n*[.3,.55,.8][q]|0}}
 R.forEach((r,n)=>{const p=V(r.x,r.z,r.h+60).project(cam),e=labels[n];e.style.display=!walk&&p.z<1?'':'none';e.style.left=(p.x+1)*innerWidth/2+'px';e.style.top=(1-p.y)*innerHeight/2+'px'});
-daylight(t);plaza(t);villages(t);nature(t);fire(t,.016);tide(t/1000);fog.near=walk?view*.35:dist*.8;fog.far=walk?view*1.6:dist+2800;physics(t);magia(t);otim(t);raios(t);veios(t);tec(t);ar(t);elev(t);nuvens(t);if(typeof _pw==='function')_pw(t);padrao(t);present(t)}catch(e){if(!parou){parou=true;falha("mapa",e)}}}
+daylight(t);plaza(t);villages(t);nature(t);fire(t,.016);tide(t/1000);fog.near=walk?view*.35:dist*.8;fog.far=walk?view*1.6:dist+2800;physics(t);reacoes(t);magia(t);otim(t);raios(t);veios(t);tec(t);ar(t);elev(t);nuvens(t);if(typeof _pw==='function')_pw(t);padrao(t);present(t)}catch(e){if(!parou){parou=true;falha("mapa",e)}}}
 // Proteção: identifica a parte com defeito sem derrubar o mapa
 function falha(nome,e){console.error('Falha em '+nome+': '+(e&&e.message)+'\n'+String(e&&e.stack).split('\n').slice(0,4).join('\n'))}
 function mod(nome,cria){try{let f=cria();return t=>{if(f)try{f(t)}catch(e){f=null;falha(nome,e)}}}catch(e){falha(nome,e);return()=>{}}}

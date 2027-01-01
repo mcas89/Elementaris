@@ -1307,7 +1307,7 @@ const view=[900,1500,2400][q],mata=[200,480,820][q],cutDist=view*1.6+220,nearTre
 for(const c of chunks){const dd=Math.hypot(c.x-focus.x,c.z-focus.z),on=!walk||dd<cutDist,l=walk?(dd<250+q*120?0:dd<700?1:2):(q?0:1);
 c.lod.forEach((m,i)=>m.visible=on&&i==l);const trees=!lid.value&&(walk?dd<mata:dist<1800||q>0);for(const m of c.trees){m.visible=on&&trees&&m.userData.near==(walk&&dd<nearTree);m.count=m.userData.n*[.3,.55,.8][q]|0}}
 R.forEach((r,n)=>{const p=V(r.x,r.z,r.h+60).project(cam),e=labels[n];e.style.display=!walk&&p.z<1?'':'none';e.style.left=(p.x+1)*innerWidth/2+'px';e.style.top=(1-p.y)*innerHeight/2+'px'});
-daylight(t);plaza(t);villages(t);nature(t);fire(t,.016);tide(t/1000);fog.near=walk?view*.35:dist*.8;fog.far=walk?view*1.6:dist+2800;physics(t);magia(t);otim(t);raios(t);veios(t);tec(t);ar(t);elev(t);nuvens(t);if(typeof _pw==='function')_pw(t);padrao(t);present(t)}catch(e){if(!parou){parou=true;falha("mapa",e)}}}
+daylight(t);plaza(t);villages(t);nature(t);fire(t,.016);tide(t/1000);fog.near=walk?view*.35:dist*.8;fog.far=walk?view*1.6:dist+2800;physics(t);reacoes(t);magia(t);otim(t);raios(t);veios(t);tec(t);ar(t);elev(t);nuvens(t);if(typeof _pw==='function')_pw(t);padrao(t);present(t)}catch(e){if(!parou){parou=true;falha("mapa",e)}}}
 // Proteção: identifica a parte com defeito sem derrubar o mapa
 function falha(nome,e){console.error('Falha em '+nome+': '+(e&&e.message)+'\n'+String(e&&e.stack).split('\n').slice(0,4).join('\n'))}
 function mod(nome,cria){try{let f=cria();return t=>{if(f)try{f(t)}catch(e){f=null;falha(nome,e)}}}catch(e){falha(nome,e);return()=>{}}}
@@ -1879,6 +1879,50 @@ return {EL,DEF,DANO,E,Q,V,W,girar,mirar,mola,P,rnd,spray,tubo,choqueOnda,atualiz
  set M(v){M=v},set base(v){X=v},get tremor(){return tremor},set tremor(v){tremor=v}};
 }
 
+// ========== 20-reacoes.js ==========
+// ===== Reações do mapa aos poderes =====
+// Arquivo: js/20-reacoes.js
+
+// alcance = até onde vai à frente (m); meia = meia largura; abre = quanto a largura cresce por metro
+// centro/raio = área circular à frente do herói
+const AREAS={
+  bola:{alcance:10,meia:1},        esfera:{alcance:10,meia:1.2},   raios:{alcance:10,meia:1},
+  canhao:{alcance:10,meia:1.6},    torre:{alcance:10,meia:2},      rajada:{alcance:10,meia:.6,abre:.18},
+  onda:{alcance:10,meia:1.8},      tsunami:{alcance:11,meia:2.8},
+  meteoros:{centro:3.5,raio:2.5},  ceu:{centro:4,raio:3}
+};
+
+// pos = pés do herói, dir = direção (unitária, no plano), forca = velocidade dada ao objeto
+// elemento fica reservado para as próximas etapas (queimar, molhar, eletrizar)
+function acertar(tipo,pos,dir,forca,elemento,escala=1){
+  const a=AREAS[tipo];if(!a)return 0;let total=0;
+  for(const p of props){
+    const P=p.m.position,dx=P.x-pos.x,dz=P.z-pos.z;
+    if(Math.abs(P.y-pos.y-1)>3)continue;                 // muito acima ou abaixo
+    let ex=dir.x,ez=dir.z;                               // direção do empurrão
+    if(a.raio){
+      const cx=dx-dir.x*a.centro,cz=dz-dir.z*a.centro,d=Math.hypot(cx,cz);
+      if(d>a.raio*escala+p.r)continue;
+      if(d>.1){ex=cx/d;ez=cz/d}                          // explosão: joga para fora do centro
+    }else{
+      const frente=dx*dir.x+dz*dir.z,lado=Math.abs(dx*dir.z-dz*dir.x);
+      if(frente<0||frente>a.alcance*escala+p.r||lado>a.meia*escala+(a.abre||0)*frente+p.r)continue;
+    }
+    p.v.x+=ex*forca;p.v.z+=ez*forca;p.v.y=Math.max(p.v.y,0)+forca*.5;
+    P.y+=.15;p.sleep=false;total++;
+  }
+  return total;
+}
+
+// tarefas com atraso (restaurar árvore, telhado etc. nas próximas etapas)
+const pendentes=[];
+function depois(segundos,fn){pendentes.push({t:segundos,fn})}
+let antesReacao=0;
+const reacoes=mod('reações',()=>t=>{
+  const dt=Math.min((t-antesReacao)/1000,.05)||0;antesReacao=t;
+  for(let i=pendentes.length-1;i>=0;i--)if((pendentes[i].t-=dt)<=0)pendentes.splice(i,1)[0].fn();
+});
+
 // ========== 19-powers.js ==========
 // ===== Integração do código literal de elementaris_efeitos.html =====
 // Arquivo: js/19-powers.js
@@ -2082,6 +2126,8 @@ const _pw = mod('poderes', () => {
       const frente = V(0, 0, 1).applyAxisAngle(V(0, 1, 0), face);
       fx.push({ m: [0.8, 1.1, 1.4][n] * (1 + carga * 0.5), k: 1 + carga * 0.8, tipo, f: E[tipo], o, c: activeCast.cor, t: 0, base,
         vel: AREA.includes(tipo) || SEGUE.includes(tipo) ? 0 : Math.max(0, vel.dot(frente)), frente });
+      // empurra caixas, barris e bolas (impacto imediato)
+      acertar(tipo, base.o, frente, [6, 9, 13][n] * (1 + carga * 0.5), activeCast.elIdx, 1 + carga * 0.8);
       const w = paraMundo(o, base);
       glow.color.copy(activeCast.cor);
       glow.position.copy(w);
