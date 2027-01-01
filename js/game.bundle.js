@@ -210,10 +210,11 @@ for(let cz=-1000;cz<1000;cz+=200)for(let cx=-1000;cx<1000;cx+=200){const list=[]
 for(let n=0;n<130;n++){const x=cx+hash(cx+n,cz)*200,z=cz+hash(cz-n,cx+7)*200,k=Math.round((z+1000)/5)*N+Math.round((x+1000)/5),h=at(x,z);
 if(wet[k]||roadW[k]>.04||h>100||noise(x/110,z/110)<.42||(x>300&&z>300&&n%5)||R.some(r=>Math.hypot(x-r.x,z-r.z)<r.s*.6))continue;if(TEMPLES.every(t=>Math.hypot(t.x-x,t.z-z)>t.r+4))list.push([x,h,z,.6+hash(x,z)*.9])}
 const trees=[];species.forEach((geos,sp)=>{const burnt=cx>=200&&cz>=200,own=list.filter(p=>Math.hypot(p[0]-720,p[2]-720)>190&&(burnt?4+(hash(p[0],p[2])*2|0):hash(p[0],p[2])*4|0)==sp);if(!own.length)return;
-own.forEach(([x,y,z,sc],i)=>TREES.push([x,y,z,[.8,.55,.65,1.4,.6,.45][sp]*sc,i,own.length]));
+const ms=[]; // malhas desta espécie, para os poderes poderem derrubar uma árvore
+own.forEach(([x,y,z,sc],i)=>TREES.push([x,y,z,[.8,.55,.65,1.4,.6,.45][sp]*sc,i,own.length,ms]));
 geos.forEach((src,lv)=>{const g=new THREE.BufferGeometry();for(const k in src.attributes)g.setAttribute(k,src.attributes[k]);g.boundingSphere=new THREE.Sphere(new THREE.Vector3(cx+100,60,cz+100),200);
 const m=new THREE.InstancedMesh(g,treeMat,own.length),tint=new THREE.Color(0xffffff);own.forEach(([x,y,z,sc],i)=>{d.position.set(x,y,z);d.rotation.y=hash(z,x)*6.3;d.scale.set(sc*(.85+hash(x,x)*.3),sc,sc*(.85+hash(z,z)*.3));d.updateMatrix();m.setMatrixAt(i,d.matrix);m.setColorAt(i,tint)});
-m.customDepthMaterial=leafDepth;m.userData={n:own.length,near:!lv};m.visible=!!lv;scene.add(m);trees.push(m)})});
+m.customDepthMaterial=leafDepth;m.userData={n:own.length,near:!lv};m.visible=!!lv;scene.add(m);trees.push(m);ms.push(m)})});
 chunks.push({x:cx+100,z:cz+100,n:list.length,trees,lod:[tile(cx,cz,40),tile(cx,cz,20),tile(cx,cz,10)]})}
 // Água e cachoeira
 const water={transparent:true,opacity:.8,side:THREE.DoubleSide};
@@ -249,6 +250,9 @@ const style=[0,[0xb9c8cf,0x2e5f8a],[0xeee8d8,0x8aa9b8],[0x39302d,0x8a3a22],[0x6d
 // ===== MÓDULOS: peças, interação, casas =====
 const LAMPS=[],frames=[],items=[],geos={},doors=[];let got=0,toastT;
 const B=(w,h,p)=>geos[[w,h,p]]||(geos[[w,h,p]]=box(w,h,p));
+// caixas e barris que os poderes podem empurrar (viram objetos soltos em 12-physics-water.js)
+const SOLTAVEIS=[];
+function soltavel(F,m,r){m.userData.dyn=1;SOLTAVEIS.push({F,m,r});return m}
 // Instanciamento das caixas estáticas de cada grupo, por material
 const unit=new THREE.BoxGeometry(1,1,1),imats=new Map();
 function instance(g){const by=new Map();for(const m of g.children)if(m.isMesh&&!m.userData.dyn&&!m.material.isShaderMaterial&&m.geometry.type=='BoxGeometry'){if(!by.has(m.material))by.set(m.material,[]);by.get(m.material).push(m)}
@@ -571,7 +575,7 @@ p(16,.2,3,col,0,4.6,7.4).rotation.x=.25;for(let q=-2;q<=2;q++)p(1.4,.23,3.02,0xf
 p(7,1.2,1.2,wood,0,.6,-1,true);p(7.4,.15,1.6,0x5a3820,0,1.27,-1);
 for(const y of[1.4,2.7,4]){p(13,.15,1,wood,0,y,-5.3);for(let q=-6;q<=6;q++){const t=.35+hash(q+i,y)*.55;p(.6,t,.6,[col,0xf0d89a,0xe8e2d0][(q+9)%3],q,y+t/2+.08,-5.3)}}
 const geo=[new THREE.SphereGeometry(.38,8,6),gem(.45),cyl(.22,.34,.8),cone(.35,.8,8)][i%4];for(let q=-2;q<=2;q++)shape(g,geo,col,q*1.3,1.75,-1);
-for(const s of[-1,1]){shape(g,cyl(.8,.8,1.6,10),0x6b4a2c,s*6.3,.8,-2.5);F.walls.push({x:s*6.3,z:-2.5,hw:.8,hd:.8,y0:F.y,y1:F.y+1.6,on:true});p(1.3,1.3,1.3,wood,s*6.4,.65,2.5,true);p(.9,.9,.9,col,s*6.4,1.75,2.5)}
+for(const s of[-1,1]){soltavel(F,shape(g,cyl(.8,.8,1.6,10),0x6b4a2c,s*6.3,.8,-2.5),.8);soltavel(F,p(1.3,1.3,1.3,wood,s*6.4,.65,2.5,true),.65);soltavel(F,p(.9,.9,.9,col,s*6.4,1.75,2.5),.45)}
 p(.9,.3,.9,0xfff0b0,0,5.7,0,false,{emissive:0xccaa55});p(6,.06,4,col,0,.04,2.5);
 const cv=document.createElement('canvas');cv.width=256;cv.height=64;const c2=cv.getContext('2d');c2.fillStyle='#3a2616';c2.fillRect(0,0,256,64);c2.fillStyle='#f3ead2';c2.font='bold 34px Georgia';c2.textAlign='center';c2.textBaseline='middle';c2.fillText(name,128,34);
 const sg=new THREE.Mesh(new THREE.PlaneGeometry(7,1.75),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)}));sg.position.set(0,5.5,6.3);g.add(sg);
@@ -979,7 +983,7 @@ const M=(geo,c,x,y,z)=>{const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z)
 if(v==0&&h>=8){p(hw*1.6,.3,1.7,PEARL,0,h-3.4,hd+1);for(let q=0;q<13;q++)p(.14,1,.14,SIL,hw*1.6*(q/12-.5),h-2.7,hd+1.75);p(hw*1.6,.16,.22,PEARL,0,h-2.15,hd+1.75);for(const k of[-1,1])p(.25,.25,1.8,STN,k*hw*.7,h-3.8,hd+.8).rotation.x=-.6}
 if(v==1){M(cyl(2,2.2,h+4,12),PEARL,-hw,(h+4)/2,-hd);M(new THREE.SphereGeometry(2.3,14,8,0,6.29,0,1.571),TL,-hw,h+4,-hd);M(cyl(.08,.2,2.4,6),SIL,-hw,h+7,-hd)}
 if(v==2){for(let q=0;q<5;q++)M(cyl(.28,.34,3.2,8),PEARL,-hw+.5+q*(hw*2-1)/4,1.6,hd+2.4);p(hw*2,.35,2.6,STN,0,3.35,hd+1.4)}
-if(v==3){p(hw*2-.6,.18,2.2,i%4?TL:0xd8a060,0,3.3,hd+1.3).rotation.x=.3;for(let q=0;q<4;q++)p(.8,.8,.8,0x8a6a45,-hw+.8+q*.9,.4,hd+1.8)}
+if(v==3){p(hw*2-.6,.18,2.2,i%4?TL:0xd8a060,0,3.3,hd+1.3).rotation.x=.3;for(let q=0;q<4;q++)soltavel(F,p(.8,.8,.8,0x8a6a45,-hw+.8+q*.9,.4,hd+1.8),.4)}
 if(v==4){p(1,3.6,1,STN,hw*.55,h+2.6,-hd*.4);p(1.4,.3,1.4,PEARL,hw*.55,h+4.5,-hd*.4);for(let q=0;q<8;q++)p(2.4,.22,.45,STN,-hw-1,.2+q*.4,hd-q*.45)}
 instance(g)});
 // pontes monumentais onde as estradas cruzam a água
@@ -1042,6 +1046,8 @@ function prop(x,z,i){const[g,c]=kinds[i%3],w=waterAt(x,z),m=add(g,c,x,(w?w[2]:at
 for(let i=0;i<14;i++)prop(Math.cos(i*.45)*(40+i%3*6),Math.sin(i*.45)*(40+i%3*6),i);
 for(const r of R.slice(1))for(let i=0;i<6;i++)prop(r.x+(i-3)*3,r.z+14+i%2*3,i);
 for(const[x,z]of[[-640,-260],[220,200],[-200,720],[-500,-355],[-250,-375]])for(let i=0;i<3;i++)prop(x+i*4-4,z+i*3,i);
+// caixas e barris das lojas e casas: saem do grupo da construção e perdem a parede fixa
+for(const{F,m,r}of SOLTAVEIS){scene.attach(m);if(m.wall)m.wall.on=false;props.push({m,v:new THREE.Vector3(),r,sleep:true,wet:false})}
 function physics(t){const dt=Math.min((t-plast)/1000,.05)||0;plast=t;const c=walk?hero:focus;
 const hw=walk&&waterAt(hero.x,hero.z);swim=!!hw&&hero.y<hw[2]-.3;
 if(swim){hero.y=Math.max(hero.y,hw[2]-1.2);hero.x+=hw[4]*1.5*dt;hero.z+=hw[5]*1.5*dt;if((stepT-=dt)<0){splash(hero.x,hw[2],hero.z,.6);stepT=.45}}
@@ -1092,11 +1098,12 @@ const h=at(C.x,C.z);if(y1<h+STEP||y0>h+14)continue;   // rasteiro ou muito alto
 colAdd(redondo&&reto?{x:C.x,z:C.z,r:(hx+hz)/2*.85,y0,y1}:{x:C.x,z:C.z,hx,hz,c:Math.cos(a),s:Math.sin(a),y0,y1})}}}
 for(const k of o.children)visit(k)};
 visit(scene);
-for(const[x,y,z,r,i,n]of TREES)colAdd({x,z,r,y0:y-1,y1:y+12,i,n})}
+for(const t of TREES){const[x,y,z,r,i,n]=t;colAdd({x,z,r,y0:y-1,y1:y+12,i,n,t})}}
 // Empurra o herói para fora dos itens; devolve a nova posição e a altura do que está sob os pés
 function colide(x,z,y){if(!colPronto)colBuild();let piso=null;
 const l=colGrid.get(Math.floor(x/CEL)+','+Math.floor(z/CEL));if(l)for(const o of l){
 if(o.n!==undefined&&o.i>=(o.n*[.3,.55,.8][q]|0))continue; // árvore não desenhada nesta qualidade
+if(o.t&&o.t.caida)continue; // árvore derrubada por um poder
 if(o.y0>y+1.7||y>o.y1+.05&&y-o.y1>3)continue;
 const emCima=o.y1<=y+STEP;
 if(o.r!==undefined){const dx=x-o.x,dz=z-o.z,d=Math.hypot(dx,dz),min=o.r+HERO_R;
@@ -1893,9 +1900,11 @@ const AREAS={
 };
 
 // pos = pés do herói, dir = direção (unitária, no plano), forca = velocidade dada ao objeto
-// elemento fica reservado para as próximas etapas (queimar, molhar, eletrizar)
+// elemento: 0 fogo, 1 água, 2 ar, 3 raio (mesma ordem de EL em 19-efeitos-literal.js)
+const EMPURRAO=[.7,1,1.8,.6];
 function acertar(tipo,pos,dir,forca,elemento,escala=1){
   const a=AREAS[tipo];if(!a)return 0;let total=0;
+  const forte=forca>=12;                                // poder 3 (ou poder 2 bem carregado)
   for(const p of props){
     const P=p.m.position,dx=P.x-pos.x,dz=P.z-pos.z;
     if(Math.abs(P.y-pos.y-1)>3)continue;                 // muito acima ou abaixo
@@ -1908,10 +1917,201 @@ function acertar(tipo,pos,dir,forca,elemento,escala=1){
       const frente=dx*dir.x+dz*dir.z,lado=Math.abs(dx*dir.z-dz*dir.x);
       if(frente<0||frente>a.alcance*escala+p.r||lado>a.meia*escala+(a.abre||0)*frente+p.r)continue;
     }
-    p.v.x+=ex*forca;p.v.z+=ez*forca;p.v.y=Math.max(p.v.y,0)+forca*.5;
+    let f=forca*EMPURRAO[elemento];
+    if(elemento===0)queimarObjeto(p);
+    if(elemento===1)molharObjeto(p);
+    if(elemento===3){if(p.molhado)f*=2;faiscas(P.x,P.y,P.z)}   // molhado conduz melhor
+    p.v.x+=ex*f;p.v.z+=ez*f;p.v.y=Math.max(p.v.y,0)+f*(elemento===2||elemento===3?.9:.5);
     P.y+=.15;p.sleep=false;total++;
   }
+  // árvores: cada elemento reage de um jeito
+  for(const tr of TREES){
+    const[x,y,z,r,i,n]=tr;
+    if(tr.caida||i>=(n*[.3,.55,.8][q]|0)||Math.abs(y-pos.y)>6)continue;
+    if(naArea(a,pos,dir,x,z,r,escala)){
+      total++;
+      if(elemento===0)queimarArvore(tr);
+      else if(elemento===1){molharArvore(tr);if(forte)derrubar(tr,dir)}
+      else if(elemento===2){if(forte)derrubar(tr,dir);else balancar(tr,dir)}
+      else{faiscas(x,y+5,z);queimarArvore(tr);if(forte)derrubar(tr,dir)}
+    }
+  }
+  // casas e paredes: quebra no ponto de impacto
+  const raio=(a.raio||2.2)*escala*Math.sqrt(forca/9);
+  const alvo=a.raio?{x:pos.x+dir.x*a.centro,z:pos.z+dir.z*a.centro}:primeiraParede(pos,dir,a.alcance*escala);
+  if(alvo){
+    if(elemento===1)apagarPerto(alvo.x,alvo.z,raio+3);
+    if(elemento===3)faiscas(alvo.x,pos.y+2,alvo.z);
+    // fogo e raio sempre danificam; água e ar só com poder forte
+    if(elemento===0||elemento===3||forte)total+=quebrar(alvo.x,alvo.z,pos.y,elemento===3?raio*.6:raio,dir);
+    if(elemento===0)for(let k=-1;k<=1;k++){const q=alvo.x+dir.z*k,w=alvo.z-dir.x*k;acender('casa'+Math.round(q)+','+Math.round(w),()=>[q,pos.y+.8+Math.abs(k)*.6,w],1.2)}
+  }
   return total;
+}
+
+function naArea(a,pos,dir,x,z,r,escala){
+  const dx=x-pos.x,dz=z-pos.z;
+  if(a.raio)return Math.hypot(dx-dir.x*a.centro,dz-dir.z*a.centro)<=a.raio*escala+r;
+  const frente=dx*dir.x+dz*dir.z,lado=Math.abs(dx*dir.z-dz*dir.x);
+  return frente>=0&&frente<=a.alcance*escala+r&&lado<=a.meia*escala+(a.abre||0)*frente+r;
+}
+
+const VOLTA=20; // segundos até o mapa se restaurar
+const animados=[];
+
+// ----- fogo -----
+const fogos=new Map(),matChama=[0xff5a10,0xff9a20,0xffd040].map(c=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.85,depthWrite:false}));
+const geoChama=new THREE.ConeGeometry(.35,1,6);
+// onde() devolve [x,y,z] a cada quadro, para a chama acompanhar o objeto
+function acender(chave,onde,tam,aoQueimar,aoApagar){
+  if(fogos.has(chave)||fogos.size>=30)return;
+  const g=new THREE.Group();g.userData.dyn=1;scene.add(g);
+  for(let i=0;i<5;i++)g.add(new THREE.Mesh(geoChama,matChama[i%3]));
+  const fim=()=>{scene.remove(g);fogos.delete(chave);if(aoApagar)aoApagar()};
+  const f={onde,fim,t:0,vivo:true};fogos.set(chave,f);
+  animados.push(dt=>{
+    if(!f.vivo)return true;
+    f.t+=dt;const[x,y,z]=onde();g.position.set(x,y,z);
+    g.children.forEach((c,i)=>{const s=tam*(.7+.4*Math.sin(f.t*11+i*2));c.position.set(Math.cos(i*1.3)*tam*.4,s*.5+(i%3)*.15,Math.sin(i*1.3)*tam*.4);c.scale.set(s,s*1.5,s)});
+    if(aoQueimar)aoQueimar(Math.min(1,f.t/4));
+    if(f.t<6)return false;f.vivo=false;fim();return true;
+  });
+}
+function apagar(chave){const f=fogos.get(chave);if(f){f.vivo=false;f.fim();fumaca(...f.onde())}}
+function apagarPerto(x,z,raio){for(const[chave,f]of[...fogos]){const[a,,b]=f.onde();if(Math.hypot(a-x,b-z)<=raio)apagar(chave)}}
+
+// partículas soltas: fumaça e faíscas
+function particulas(x,y,z,cor,n,vel,gravidade,vida){
+  for(let i=0;i<n;i++){
+    const m=add(B(.14,.14,.14),cor,x,y,z,{emissive:cor});m.userData.dyn=1;
+    const v=new THREE.Vector3((Math.random()-.5)*vel,Math.random()*vel*.6,(Math.random()-.5)*vel);let t=vida*(.6+Math.random()*.6);
+    animados.push(dt=>{v.y-=gravidade*dt;m.position.addScaledVector(v,dt);if((t-=dt)>0)return false;scene.remove(m);return true});
+  }
+}
+function faiscas(x,y,z){particulas(x,y,z,0xd9a6ff,10,8,12,.45)}
+function fumaca(x,y,z){particulas(x,y+.5,z,0xb8c4cc,8,2,-1.5,1.2)}
+
+// ----- caixas, barris e bolas -----
+// troca por um material próprio para mudar a cor só deste objeto
+function tingir(p){if(!p.matOriginal){p.matOriginal=p.m.material;p.corBase=p.matOriginal.color.clone();p.m.material=p.matOriginal.clone()}return p.m.material}
+function limpar(p){if(p.matOriginal){p.m.material=p.matOriginal;p.matOriginal=null}}
+function queimarObjeto(p){
+  if(p.molhado||p.queimado)return;
+  const P=p.m.position,mt=tingir(p),carvao=new THREE.Color(0x1c1714);
+  acender(p.m.uuid,()=>[P.x,P.y,P.z],.8,k=>mt.color.copy(p.corBase).lerp(carvao,k),()=>{p.queimado=true;depois(VOLTA,()=>{p.queimado=false;if(!p.molhado)limpar(p)})});
+}
+function molharObjeto(p){
+  apagar(p.m.uuid);
+  const mt=tingir(p);mt.color.copy(p.corBase).lerp(new THREE.Color(0x2f6fb0),.45);
+  const vez=p.molhado=(p.molhado||0)+1;
+  depois(10,()=>{if(p.molhado===vez){p.molhado=0;limpar(p)}});
+}
+
+// ----- árvores -----
+const NADA=new THREE.Matrix4().makeScale(0,0,0);
+// troca a instância por uma cópia individual, que pode tombar, balançar ou queimar
+function soltarArvore(tr){
+  const[,,,,i,,ms]=tr;if(tr.copia)return tr.copia;if(!ms.length)return null;
+  const originais=ms.map(m=>{const M=new THREE.Matrix4();m.getMatrixAt(i,M);m.setMatrixAt(i,NADA);m.instanceMatrix.needsUpdate=true;return M});
+  const copia=new THREE.Mesh(ms[0].geometry,new THREE.MeshLambertMaterial({vertexColors:true,map:leafTex,alphaTest:.35}));
+  copia.userData.dyn=1;originais[0].decompose(copia.position,copia.quaternion,copia.scale);scene.add(copia);
+  tr.copia=copia;tr.base=copia.quaternion.clone();
+  depois(VOLTA,()=>{apagar('arvore'+tr[0]+','+tr[2]);scene.remove(copia);copia.material.dispose();ms.forEach((m,k)=>{m.setMatrixAt(i,originais[k]);m.instanceMatrix.needsUpdate=true});tr.copia=null;tr.caida=false});
+  return copia;
+}
+function inclinar(tr,dir,angulo){
+  const eixo=new THREE.Vector3(dir.z,0,-dir.x).normalize();
+  tr.copia.quaternion.setFromAxisAngle(eixo,angulo).multiply(tr.base);
+}
+function derrubar(tr,dir){
+  if(tr.caida||!soltarArvore(tr))return;tr.caida=true;
+  let t=0;animados.push(dt=>{t=Math.min(1,t+dt/1.2);inclinar(tr,dir,t*t*1.5);return t>=1});
+}
+function balancar(tr,dir){
+  if(tr.caida||!soltarArvore(tr))return;
+  let t=0;animados.push(dt=>{if(tr.caida)return true;t+=dt;inclinar(tr,dir,.45*Math.sin(t*6)*Math.max(0,1-t/2.5));return t>=2.5});
+}
+function queimarArvore(tr){
+  const[x,y,z]=tr,agora=performance.now();if(tr.molhada>agora)return;
+  const copia=soltarArvore(tr);if(!copia)return;
+  const cor=copia.material.color,carvao=new THREE.Color(0x241a14);
+  acender('arvore'+x+','+z,()=>[x,y+(tr.caida?.5:3),z],1.8,k=>cor.setRGB(1,1,1).lerp(carvao,k));
+}
+function molharArvore(tr){
+  apagar('arvore'+tr[0]+','+tr[2]);tr.molhada=performance.now()+10000;
+  particulas(tr[0],tr[1]+4,tr[2],0x4aa8ff,8,3,14,.8);
+}
+
+// ----- casas e paredes -----
+// distância no plano até a parede k da construção F
+function distParede(F,k,x,z){const[a,b]=loc(F,x,z);return Math.hypot(Math.max(0,Math.abs(a-k.x)-k.hw),Math.max(0,Math.abs(b-k.z)-k.hd))}
+function primeiraParede(pos,dir,alcance){
+  const perto=frames.filter(F=>Math.hypot(F.x-pos.x,F.z-pos.z)<alcance+40);
+  for(let d=.5;d<=alcance;d+=.4){
+    const x=pos.x+dir.x*d,z=pos.z+dir.z*d;
+    for(const F of perto)for(const k of F.walls)
+      if(k.on&&k.y1>pos.y+.5&&k.y0<pos.y+3&&distParede(F,k,x,z)<.3)return{x,z};
+  }
+  return null;
+}
+
+const quebradas=new Set(),caixaGrupo=new WeakMap(),cx=new THREE.Box3(),mi=new THREE.Matrix4();
+function quebrar(x,z,chao,raio,dir){
+  const ponto=new THREE.Vector3(x,chao+1.5,z),esconder=[];
+  scene.updateMatrixWorld();
+  for(const g of scene.children){
+    if(!g.userData.casa)continue;
+    let limite=caixaGrupo.get(g);
+    if(!limite)caixaGrupo.set(g,limite=new THREE.Box3().setFromObject(g));
+    if(limite.distanceToPoint(ponto)>raio+2)continue;
+    for(const m of g.children){
+      if(!m.isMesh||m.userData.dyn)continue;
+      const n=m.isInstancedMesh?m.count:1;
+      if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();
+      for(let i=0;i<n;i++){
+        mi.copy(m.matrixWorld);
+        const local=new THREE.Matrix4();
+        if(m.isInstancedMesh){m.getMatrixAt(i,local);mi.multiply(local)}
+        cx.copy(m.geometry.boundingBox).applyMatrix4(mi);
+        if(cx.isEmpty()||cx.max.y<chao+.6||cx.min.y>chao+12)continue;   // poupa o piso
+        const dx=Math.max(cx.min.x-x,0,x-cx.max.x),dz=Math.max(cx.min.z-z,0,z-cx.max.z);
+        if(Math.hypot(dx,dz)>raio)continue;
+        const chave=m.uuid+':'+i;if(quebradas.has(chave))continue;
+        const cor=m.material.color?m.material.color.getHex():0x999999;
+        esconder.push({m,i,local,chave,cor,c:cx.getCenter(new THREE.Vector3())});
+      }
+    }
+  }
+  if(!esconder.length)return 0;
+  for(const p of esconder){
+    quebradas.add(p.chave);
+    if(p.m.isInstancedMesh){p.m.setMatrixAt(p.i,NADA);p.m.instanceMatrix.needsUpdate=true}else p.m.visible=false;
+  }
+  const paredes=[];
+  for(const F of frames){
+    if(Math.hypot(F.x-x,F.z-z)>60)continue;
+    for(const k of F.walls)if(k.on&&k.y1>chao+.6&&k.y0<chao+12&&distParede(F,k,x,z)<=raio){k.on=false;paredes.push(k)}
+  }
+  destrocos(esconder.slice(0,24),dir);
+  depois(VOLTA,()=>{
+    for(const p of esconder){
+      quebradas.delete(p.chave);
+      if(p.m.isInstancedMesh){p.m.setMatrixAt(p.i,p.local);p.m.instanceMatrix.needsUpdate=true}else p.m.visible=true;
+    }
+    for(const k of paredes)k.on=true;
+  });
+  return esconder.length;
+}
+
+function destrocos(pecas,dir){
+  for(const{c,cor}of pecas){
+    const m=add(B(.45,.45,.45),cor,c.x,c.y,c.z);m.userData.dyn=1;
+    const v=new THREE.Vector3(dir.x*4+(Math.random()-.5)*5,2+Math.random()*4,dir.z*4+(Math.random()-.5)*5);
+    let vida=2;
+    animados.push(dt=>{v.y-=20*dt;m.position.addScaledVector(v,dt);m.rotation.x+=dt*6;m.rotation.z+=dt*4;
+      const g=at(m.position.x,m.position.z)+.22;if(m.position.y<g){m.position.y=g;v.set(0,0,0)}
+      if((vida-=dt)>0)return false;scene.remove(m);return true});
+  }
 }
 
 // tarefas com atraso (restaurar árvore, telhado etc. nas próximas etapas)
@@ -1920,6 +2120,7 @@ function depois(segundos,fn){pendentes.push({t:segundos,fn})}
 let antesReacao=0;
 const reacoes=mod('reações',()=>t=>{
   const dt=Math.min((t-antesReacao)/1000,.05)||0;antesReacao=t;
+  for(let i=animados.length-1;i>=0;i--)if(animados[i](dt))animados.splice(i,1);
   for(let i=pendentes.length-1;i>=0;i--)if((pendentes[i].t-=dt)<=0)pendentes.splice(i,1)[0].fn();
 });
 

@@ -69,7 +69,7 @@ const M=(geo,c,x,y,z)=>{const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z)
 if(v==0&&h>=8){p(hw*1.6,.3,1.7,PEARL,0,h-3.4,hd+1);for(let q=0;q<13;q++)p(.14,1,.14,SIL,hw*1.6*(q/12-.5),h-2.7,hd+1.75);p(hw*1.6,.16,.22,PEARL,0,h-2.15,hd+1.75);for(const k of[-1,1])p(.25,.25,1.8,STN,k*hw*.7,h-3.8,hd+.8).rotation.x=-.6}
 if(v==1){M(cyl(2,2.2,h+4,12),PEARL,-hw,(h+4)/2,-hd);M(new THREE.SphereGeometry(2.3,14,8,0,6.29,0,1.571),TL,-hw,h+4,-hd);M(cyl(.08,.2,2.4,6),SIL,-hw,h+7,-hd)}
 if(v==2){for(let q=0;q<5;q++)M(cyl(.28,.34,3.2,8),PEARL,-hw+.5+q*(hw*2-1)/4,1.6,hd+2.4);p(hw*2,.35,2.6,STN,0,3.35,hd+1.4)}
-if(v==3){p(hw*2-.6,.18,2.2,i%4?TL:0xd8a060,0,3.3,hd+1.3).rotation.x=.3;for(let q=0;q<4;q++)p(.8,.8,.8,0x8a6a45,-hw+.8+q*.9,.4,hd+1.8)}
+if(v==3){p(hw*2-.6,.18,2.2,i%4?TL:0xd8a060,0,3.3,hd+1.3).rotation.x=.3;for(let q=0;q<4;q++)soltavel(F,p(.8,.8,.8,0x8a6a45,-hw+.8+q*.9,.4,hd+1.8),.4)}
 if(v==4){p(1,3.6,1,STN,hw*.55,h+2.6,-hd*.4);p(1.4,.3,1.4,PEARL,hw*.55,h+4.5,-hd*.4);for(let q=0;q<8;q++)p(2.4,.22,.45,STN,-hw-1,.2+q*.4,hd-q*.45)}
 instance(g)});
 // pontes monumentais onde as estradas cruzam a água

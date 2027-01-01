@@ -25,11 +25,12 @@ const h=at(C.x,C.z);if(y1<h+STEP||y0>h+14)continue;   // rasteiro ou muito alto
 colAdd(redondo&&reto?{x:C.x,z:C.z,r:(hx+hz)/2*.85,y0,y1}:{x:C.x,z:C.z,hx,hz,c:Math.cos(a),s:Math.sin(a),y0,y1})}}}
 for(const k of o.children)visit(k)};
 visit(scene);
-for(const[x,y,z,r,i,n]of TREES)colAdd({x,z,r,y0:y-1,y1:y+12,i,n})}
+for(const t of TREES){const[x,y,z,r,i,n]=t;colAdd({x,z,r,y0:y-1,y1:y+12,i,n,t})}}
 // Empurra o herói para fora dos itens; devolve a nova posição e a altura do que está sob os pés
 function colide(x,z,y){if(!colPronto)colBuild();let piso=null;
 const l=colGrid.get(Math.floor(x/CEL)+','+Math.floor(z/CEL));if(l)for(const o of l){
 if(o.n!==undefined&&o.i>=(o.n*[.3,.55,.8][q]|0))continue; // árvore não desenhada nesta qualidade
+if(o.t&&o.t.caida)continue; // árvore derrubada por um poder
 if(o.y0>y+1.7||y>o.y1+.05&&y-o.y1>3)continue;
 const emCima=o.y1<=y+STEP;
 if(o.r!==undefined){const dx=x-o.x,dz=z-o.z,d=Math.hypot(dx,dz),min=o.r+HERO_R;

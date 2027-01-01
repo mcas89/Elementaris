@@ -19,6 +19,8 @@ function prop(x,z,i){const[g,c]=kinds[i%3],w=waterAt(x,z),m=add(g,c,x,(w?w[2]:at
 for(let i=0;i<14;i++)prop(Math.cos(i*.45)*(40+i%3*6),Math.sin(i*.45)*(40+i%3*6),i);
 for(const r of R.slice(1))for(let i=0;i<6;i++)prop(r.x+(i-3)*3,r.z+14+i%2*3,i);
 for(const[x,z]of[[-640,-260],[220,200],[-200,720],[-500,-355],[-250,-375]])for(let i=0;i<3;i++)prop(x+i*4-4,z+i*3,i);
+// caixas e barris das lojas e casas: saem do grupo da construção e perdem a parede fixa
+for(const{F,m,r}of SOLTAVEIS){scene.attach(m);if(m.wall)m.wall.on=false;props.push({m,v:new THREE.Vector3(),r,sleep:true,wet:false})}
 function physics(t){const dt=Math.min((t-plast)/1000,.05)||0;plast=t;const c=walk?hero:focus;
 const hw=walk&&waterAt(hero.x,hero.z);swim=!!hw&&hero.y<hw[2]-.3;
 if(swim){hero.y=Math.max(hero.y,hw[2]-1.2);hero.x+=hw[4]*1.5*dt;hero.z+=hw[5]*1.5*dt;if((stepT-=dt)<0){splash(hero.x,hw[2],hero.z,.6);stepT=.45}}

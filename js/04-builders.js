@@ -10,6 +10,9 @@ const style=[0,[0xb9c8cf,0x2e5f8a],[0xeee8d8,0x8aa9b8],[0x39302d,0x8a3a22],[0x6d
 // ===== MÓDULOS: peças, interação, casas =====
 const LAMPS=[],frames=[],items=[],geos={},doors=[];let got=0,toastT;
 const B=(w,h,p)=>geos[[w,h,p]]||(geos[[w,h,p]]=box(w,h,p));
+// caixas e barris que os poderes podem empurrar (viram objetos soltos em 12-physics-water.js)
+const SOLTAVEIS=[];
+function soltavel(F,m,r){m.userData.dyn=1;SOLTAVEIS.push({F,m,r});return m}
 // Instanciamento das caixas estáticas de cada grupo, por material
 const unit=new THREE.BoxGeometry(1,1,1),imats=new Map();
 function instance(g){const by=new Map();for(const m of g.children)if(m.isMesh&&!m.userData.dyn&&!m.material.isShaderMaterial&&m.geometry.type=='BoxGeometry'){if(!by.has(m.material))by.set(m.material,[]);by.get(m.material).push(m)}

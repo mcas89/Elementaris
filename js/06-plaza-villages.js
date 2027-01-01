@@ -154,7 +154,7 @@ p(16,.2,3,col,0,4.6,7.4).rotation.x=.25;for(let q=-2;q<=2;q++)p(1.4,.23,3.02,0xf
 p(7,1.2,1.2,wood,0,.6,-1,true);p(7.4,.15,1.6,0x5a3820,0,1.27,-1);
 for(const y of[1.4,2.7,4]){p(13,.15,1,wood,0,y,-5.3);for(let q=-6;q<=6;q++){const t=.35+hash(q+i,y)*.55;p(.6,t,.6,[col,0xf0d89a,0xe8e2d0][(q+9)%3],q,y+t/2+.08,-5.3)}}
 const geo=[new THREE.SphereGeometry(.38,8,6),gem(.45),cyl(.22,.34,.8),cone(.35,.8,8)][i%4];for(let q=-2;q<=2;q++)shape(g,geo,col,q*1.3,1.75,-1);
-for(const s of[-1,1]){shape(g,cyl(.8,.8,1.6,10),0x6b4a2c,s*6.3,.8,-2.5);F.walls.push({x:s*6.3,z:-2.5,hw:.8,hd:.8,y0:F.y,y1:F.y+1.6,on:true});p(1.3,1.3,1.3,wood,s*6.4,.65,2.5,true);p(.9,.9,.9,col,s*6.4,1.75,2.5)}
+for(const s of[-1,1]){soltavel(F,shape(g,cyl(.8,.8,1.6,10),0x6b4a2c,s*6.3,.8,-2.5),.8);soltavel(F,p(1.3,1.3,1.3,wood,s*6.4,.65,2.5,true),.65);soltavel(F,p(.9,.9,.9,col,s*6.4,1.75,2.5),.45)}
 p(.9,.3,.9,0xfff0b0,0,5.7,0,false,{emissive:0xccaa55});p(6,.06,4,col,0,.04,2.5);
 const cv=document.createElement('canvas');cv.width=256;cv.height=64;const c2=cv.getContext('2d');c2.fillStyle='#3a2616';c2.fillRect(0,0,256,64);c2.fillStyle='#f3ead2';c2.font='bold 34px Georgia';c2.textAlign='center';c2.textBaseline='middle';c2.fillText(name,128,34);
 const sg=new THREE.Mesh(new THREE.PlaneGeometry(7,1.75),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)}));sg.position.set(0,5.5,6.3);g.add(sg);
