@@ -15,7 +15,7 @@ const mesh=new THREE.SkinnedMesh(geo,new THREE.MeshStandardMaterial(Object.assig
 const rig=new THREE.Group();rig.scale.setScalar(1.8/.981);avatar.add(rig);
 const arm=new THREE.Group();arm.rotation.x=-Math.PI/2;rig.add(arm);
 const bones=C.bones.map(([n,p,t],k)=>{const b=new THREE.Bone();b.name='b'+k;b.position.fromArray(t);return b});
-C.bones.forEach(([n,p],k)=>(p<0?arm:bones[p]).add(bones[k]));
+const boneMap={};C.bones.forEach(([n,p],k)=>{boneMap[n]=bones[k];(p<0?arm:bones[p]).add(bones[k])});
 const inv=get('inv',Float32Array);mesh.bind(new THREE.Skeleton(bones,bones.map((b,k)=>new THREE.Matrix4().fromArray(inv,k*16))),new THREE.Matrix4());
 mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;rig.add(mesh);
 const mixer=new THREE.AnimationMixer(avatar),acts={};
@@ -24,7 +24,7 @@ C.bones.forEach((b,k)=>{const o=k*len*4,d=isIdle?[q[o],q[o+1],q[o+2],q[o+3],q[o]
 C.mov.forEach((k,m)=>{const o=m*len*3,d=isIdle?[p[o],p[o+1],p[o+2],p[o],p[o+1],p[o+2]]:p.slice(o,o+len*3);tr.push(new THREE.VectorKeyframeTrack('b'+k+'.position',times,Float32Array.from(d)))});
 const a=acts[n]=mixer.clipAction(new THREE.AnimationClip(n,-1,tr));if(n=='jump'||n=='land'||n=='cast'||n=='dive'){a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true}}
 let cur=null;function play(n){if(cur===n)return;const a=acts[n].reset().play();if(cur)a.crossFadeFrom(acts[cur],.18,false);cur=n}
-play('idle');return{play,acts,mixer,rig,get cur(){return cur}}})();
+play('idle');mixer.update(0);return{play,acts,mixer,rig,arm,bones,boneMap,get cur(){return cur}}})();
 // ===== FÍSICA E ESTADOS DO PERSONAGEM =====
 let landT=0,castT=0,rollT=0,correr=false,face=Math.PI,lastX=0,lastZ=0,wasJump=false,wasCast=false,wasRoll=false;
 // Estado do analógico: direção normalizada (inX, inY) e suavização de velocidade
@@ -40,7 +40,7 @@ function getJoyInput(){
   return{f:-uy,s:ux,mag:run?1+t:t,t,run,raw:joyMag};
 }
 function jump(){if(!walk||noAr||swim||rollT>0)return;noAr=true;const depth=at(hero.x,hero.z)-hero.y;vy=depth>.5?clamp(Math.sqrt(2*22*(depth+.8)),8,16):8;castT=0}
-function cast(){if(!walk||noAr||swim||rollT>0)return;castT=2.2;anim.acts.cast.timeScale=2;if(typeof triggerPowerFX==='function')triggerPowerFX()}
+function cast(){if(!walk||noAr||swim||rollT>0)return;if(typeof triggerPowerCast==='function'){if(triggerPowerCast())landT=0;return}castT=2.2;anim.acts.cast.timeScale=2}
 function roll(){
   if(!walk||noAr||swim||rollT>0)return;
   // Rola na direção do analógico/teclado se houver direção; senão na direção em que o personagem olha
@@ -64,18 +64,20 @@ const j=!!keys.Space,m=!!keys.KeyF,r=!!keys.KeyC;if(j&&!wasJump)jump();if(m&&!wa
 const dx=hero.x-lastX,dz=hero.z-lastZ,d=Math.hypot(dx,dz),sp=d<3?d/dt:0;lastX=hero.x;lastZ=hero.z;
 if(sp>.3&&rollT<=0){const a=Math.atan2(dx,dz);face+=Math.atan2(Math.sin(a-face),Math.cos(a-face))*Math.min(1,dt*12);castT=0;landT=0}
 landT-=dt;castT-=dt;rollT-=dt;
+const pCast=typeof isPowerCasting==='function'&&isPowerCasting();
 let n='idle';
 if(swim)n='swim';
 else if(noAr)n='jump';
 else if(rollT>0&&anim.acts.dive)n='dive';
 else if(sp>5.8||(lastAnimN==='run'&&sp>4.6))n='run';
 else if(sp>.35||(lastAnimN==='walk'&&sp>.18))n='walk';
-else if(castT>0)n='cast';
+else if(castT>0&&!pCast)n='cast';
 else if(landT>0)n='land';
 lastAnimN=n;
 anim.play(n);anim.acts.walk.timeScale=clamp(sp/1.6,.75,2.2);anim.acts.run.timeScale=clamp(sp/6.2,.8,1.65);anim.acts.swim.timeScale=sp>.3?1:.45;
-anim.rig.position.y=swim?.8:n=='idle'?Math.sin(performance.now()/650)*.008:0;
-anim.mixer.update(dt);avatar.position.copy(hero);avatar.rotation.y=face}
+anim.rig.position.y=swim?.8:(n=='idle'&&!pCast)?Math.sin(performance.now()/650)*.008:0;
+anim.mixer.update(dt);avatar.position.copy(hero);avatar.rotation.y=face;
+if(typeof applyPowerPose==='function')applyPowerPose(dt,sp)}
 
 function full(){walk=false;focus.set(0,0,0);yaw=0;pitch=1.15;dist=1100/(Math.tan(.48)*Math.min(1,innerWidth/innerHeight));ui()}
 function ui(){$('mode').textContent=walk?'Voltar à vista aérea':'Explorar a pé';$('info').textContent=walk?'Toque: arraste à esquerda para andar e à direita para olhar. Teclado: WASD, Shift, Espaço (pular), C (rolar), F (magia), E (interagir).':'ELEMENTARIS, 2 × 2 km. Arraste para mover, use dois dedos (ou a roda) para zoom e giro.';scene.fog=fog}
