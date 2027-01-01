@@ -10,7 +10,7 @@
 <meta name="description" content="Mundo 3D navegável de ELEMENTARIS, um RPG de fantasia. Mapa de 2 km com praça central e quatro aldeias elementais.">
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=8">
+<link rel="stylesheet" href="css/style.css?v=9">
 </head>
 <body>
 
@@ -30,29 +30,17 @@
 
 <!-- Tela inicial -->
 <div id="inicio">
-  <div class="brand">
-    <span class="eyebrow">Crônicas Elementais</span>
-    <h1>ELEMENTARIS</h1>
-    <div class="el"></div>
-    <p class="sub">Praça do Poder • Quatro Aldeias Elementais</p>
-  </div>
-  <div class="el-pick" role="radiogroup" aria-label="Escolha o elemento principal">
-    <span class="el-pick-lbl">Elemento principal</span>
-    <div class="el-chips">
-      <button type="button" class="el-chip" data-el="0" style="--el:#ff6a1f" aria-pressed="true">Fogo</button>
-      <button type="button" class="el-chip" data-el="1" style="--el:#2f9bff" aria-pressed="false">Água</button>
-      <button type="button" class="el-chip" data-el="2" style="--el:#b8ffe4" aria-pressed="false">Ar</button>
-      <button type="button" class="el-chip" data-el="3" style="--el:#d9a6ff" aria-pressed="false">Raio</button>
+  <div class="menu">
+    <div class="brand">
+      <h1>ELEMENTARIS</h1>
+      <div class="el"></div>
+      <p class="sub">Praça do Poder e as quatro aldeias elementais</p>
     </div>
-  </div>
-  <div class="menu-btns">
-    <button id="iniciar" type="button">Iniciar jogo</button>
-    <button id="btnCfg" type="button" class="btn-sec">Configurações</button>
-  </div>
-  <div class="menu-foot">
-    <span>Mundo 2 × 2 km</span>
-    <i>•</i>
-    <span>Toque &amp; Teclado</span>
+    <div class="menu-btns">
+      <button id="iniciar" type="button" disabled>Carregando…</button>
+      <button id="btnCfg" type="button" class="btn-sec">Configurações</button>
+      <button id="btnMusica" type="button" class="btn-sec btn-musica" aria-pressed="true">Música: ligada</button>
+    </div>
   </div>
 </div>
 
@@ -89,6 +77,10 @@
         <option value="23">Noite</option>
       </select>
     </label>
+    <div class="cfg-row">
+      <span>Música</span>
+      <button type="button" class="btn-musica" aria-pressed="true">Música: ligada</button>
+    </div>
     <div class="cfg-actions">
       <button type="button" id="mode">Explorar a pé</button>
       <button type="button" id="top">Ver mapa todo</button>
@@ -143,6 +135,7 @@
 
 <script type="application/json" id="heroData"></script>
 <script src="js/00-errors.js"></script>
+<script src="js/00-music.js?v=1"></script>
 <script>
 // Controles da interface (configurações, orientação paisagem e estado do HUD)
 (function () {
@@ -224,7 +217,7 @@ window.FBXLoader = FBXLoader;
 // Baixa em paralelo: heroData (animações de locomoção), hero.fbx e texturas de elementaris_efeitos.html
 async function loadGame() {
   const [heroJsonText, fbxBuf] = await Promise.all([
-    fetch('data/heroData.json?v=2').then(r => {
+    fetch('data/heroData.json?v=3').then(r => {
       if (!r.ok) throw new Error('HTTP ' + r.status + ' ao carregar data/heroData.json');
       return r.text();
     }),
@@ -267,7 +260,16 @@ async function loadGame() {
   });
 }
 
-loadGame().catch(e => console.error(e));
+const btnIniciar = document.getElementById('iniciar');
+loadGame().then(() => {
+  // o clique só existe se o bundle executou até o fim
+  if (!btnIniciar.onclick) throw new Error('O jogo não terminou de carregar');
+  btnIniciar.disabled = false;
+  btnIniciar.textContent = 'Iniciar jogo';
+}).catch(e => {
+  btnIniciar.textContent = 'Falhou. Recarregue a página';
+  console.error(e);
+});
 </script>
 </body>
 </html>
