@@ -135,6 +135,7 @@ const _pw = mod('poderes', () => {
 
   // Poder 3 (mais forte): recarga. Poder 2 (médio): segurar o botão carrega.
   const RECARGA = 10000, CARGA_MAX = 2;
+  let recargaTotal = RECARGA;
   let prontoEm = 0;
   const falta = () => Math.max(0, prontoEm - performance.now());
   const soltar = () => { if (activeCast) activeCast.segurando = false; };
@@ -197,13 +198,14 @@ const _pw = mod('poderes', () => {
     } else if (!activeCast.saiu) {
       activeCast.saiu = true;
       const n = activeCast.powIdx, carga = activeCast.carga;
-      if (n === 2) prontoEm = performance.now() + RECARGA;
+      const aqui = forcaIlha(activeCast.elIdx); // bônus ou perda de força da ilha
+      if (n === 2) { recargaTotal = aqui.recarga; prontoEm = performance.now() + recargaTotal; }
       const o = tipo == 'bola' || tipo == 'raios' ? d : m.clone().lerp(d, 0.5);
       const frente = V(0, 0, 1).applyAxisAngle(V(0, 1, 0), face);
-      fx.push({ m: [0.8, 1.1, 1.4][n] * (1 + carga * 0.5), k: 1 + carga * 0.8, tipo, f: E[tipo], o, c: activeCast.cor, t: 0, base,
+      fx.push({ m: [0.8, 1.1, 1.4][n] * (1 + carga * 0.5) * aqui.f, k: (1 + carga * 0.8) * aqui.f, tipo, f: E[tipo], o, c: activeCast.cor, t: 0, base,
         vel: AREA.includes(tipo) || SEGUE.includes(tipo) ? 0 : Math.max(0, vel.dot(frente)), frente });
       // colisão real: só marca e causa dano o que o poder encostar
-      lancar(fx[fx.length - 1], [6, 9, 13][n] * (1 + carga * 0.5), activeCast.elIdx, n === 2);
+      lancar(fx[fx.length - 1], [6, 9, 13][n] * (1 + carga * 0.5) * aqui.f, activeCast.elIdx, n === 2);
       const w = paraMundo(o, base);
       glow.color.copy(activeCast.cor);
       glow.position.copy(w);
@@ -299,7 +301,7 @@ const _pw = mod('poderes', () => {
   let mostrado = -1;
   function recargaUI() {
     const ms = falta(), s = Math.ceil(ms / 1000);
-    botaoForte.style.setProperty('--rec', (ms / RECARGA * 360) + 'deg');
+    botaoForte.style.setProperty('--rec', (ms / recargaTotal * 360) + 'deg');
     const nome = s ? s + 's' : EL[elIdx].p[2][0], lbl = botaoForte.querySelector('.pn');
     if (lbl.textContent !== nome) lbl.textContent = nome;
     if (s !== mostrado) {

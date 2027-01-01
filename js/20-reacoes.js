@@ -29,7 +29,7 @@ const QUEDAS={
 // converte uma posição local do efeito para o mundo (igual a 'aoMundo')
 function noMundo(f,x,y,z){
   const q=vet(x,y,z),c=f.tipo==='onda'?vet(0,0,0):f.o;
-  if(f.k>1)q.sub(c).multiplyScalar(f.k).add(c);
+  if(f.k!==1)q.sub(c).multiplyScalar(f.k).add(c);
   return q.applyAxisAngle(vet(0,1,0),f.base.yaw).add(f.base.o);
 }
 
@@ -84,6 +84,7 @@ function tocar(c,meia,dir,golpe){
 
 function atingirObjeto(p,dir,{forca,elemento}){
   const P=p.m.position;let f=forca*EMPURRAO[elemento];
+  reacaoIlha(elemento,P);
   if(elemento===0)queimarObjeto(p);
   if(elemento===1)molharObjeto(p);
   if(elemento===3){if(p.molhado)f*=2;faiscas(P.x,P.y,P.z);emissor('raio'+p.m.uuid,()=>[P.x,P.y,P.z],3,o=>arcos(o,1,CUBO))}
@@ -91,6 +92,7 @@ function atingirObjeto(p,dir,{forca,elemento}){
   P.y+=.15;p.sleep=false;
 }
 function atingirArvore(tr,dir,{elemento,derruba}){
+  reacaoIlha(elemento,vet(tr[0],tr[1]+1,tr[2]),tr);
   if(elemento===0){queimarArvore(tr);if(derruba)derrubar(tr,dir)}
   else if(elemento===1)molharArvore(tr);
   else if(elemento===2)despenar(tr,dir);
@@ -420,6 +422,7 @@ function inflamavel(hit){const F=hit.F;return!!F&&(F.porta===hit.k||F.banca&&hit
 function baterNaParede(hit,elemento,maximo,dir){
   // várias bolhas no mesmo ponto fazem uma marca só
   const ja=elemento+':'+Math.round(hit.x)+','+Math.round(hit.z),agora=performance.now();if(batidas.get(ja)>agora)return;batidas.set(ja,agora+900);
+  reacaoIlha(elemento,vet(hit.x,hit.y,hit.z));
   const y=clamp(hit.y,hit.y0+.3,hit.y1-.2),x=hit.x+hit.nx*.2,z=hit.z+hit.nz*.2,tam=maximo?3:1.8;
   const chave=Math.round(hit.x)+','+Math.round(hit.z),larg={x:.25+Math.abs(hit.nz)*tam*.6,z:.25+Math.abs(hit.nx)*tam*.6};
   marca(hit,y,elemento,tam);
@@ -454,6 +457,7 @@ function impacto(elemento,p,tam){
 // marca deitada no terreno, acompanhando a inclinação
 function bateuNoChao(c,elemento,tam,golpe){
   const x=c.x,z=c.z,y=at(x,z),lado=Math.max(1.4,tam*2);
+  reacaoIlha(elemento,vet(x,y+.3,z));
   if(elemento===1){impacto(elemento,vet(x,y+.4,z),tam);apagarPerto(x,z,lado+2);poca(x,z,lado*1.4);return}
   const m=new THREE.Mesh(geoMarca,new THREE.MeshBasicMaterial({map:textura(golpe.maximo&&elemento>1?4:elemento),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4}));
   const normal=vet(at(x-.5,z)-at(x+.5,z),1,at(x,z-.5)-at(x,z+.5)).normalize();
@@ -525,6 +529,7 @@ const reacoes=mod('reações',()=>t=>{
   const dt=Math.min((t-antesReacao)/1000,.05)||0;antesReacao=t;
   limparLonge();
   tempoFx.value=t/1000;
+  avisarIlha();
   for(let i=animados.length-1;i>=0;i--)if(animados[i](dt))animados.splice(i,1);
   for(let i=pendentes.length-1;i>=0;i--)if((pendentes[i].t-=dt)<=0&&(!pendentes[i].quando||pendentes[i].quando()))pendentes.splice(i,1)[0].fn();
 });
