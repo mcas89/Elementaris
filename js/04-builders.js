@@ -17,7 +17,7 @@ for(const[mt,list]of by){if(list.length<2)continue;if(!imats.has(mt))imats.set(m
 const geo=unit.clone(),im=new THREE.InstancedMesh(geo,imats.get(mt),list.length),o=new THREE.Object3D();let r=0;
 list.forEach((m,i)=>{const p=m.geometry.parameters;o.position.copy(m.position);o.quaternion.copy(m.quaternion);o.scale.set(p.width,p.height,p.depth);o.updateMatrix();im.setMatrixAt(i,o.matrix);r=Math.max(r,m.position.length()+Math.hypot(p.width,p.height,p.depth)/2);g.remove(m)});
 geo.boundingSphere=new THREE.Sphere(new THREE.Vector3(),r);g.add(im)}}
-function group(F){const g=new THREE.Group();g.position.set(F.x,F.y,F.z);g.rotation.y=F.a;scene.add(g);return g}
+function group(F){const g=new THREE.Group();g.userData.casa=1;g.position.set(F.x,F.y,F.z);g.rotation.y=F.a;scene.add(g);return g}
 function part(F,g,w,h,p,c,x,y,z,hard,o){const m=new THREE.Mesh(B(w,h,p),mat(c,o));m.position.set(x,y,z);g.add(m);if(hard)F.walls.push(m.wall={x,z,hw:w/2,hd:p/2,y0:F.y+y-h/2,y1:F.y+y+h/2,on:true});return m}
 function item(F,x,y,z,label,act,r=3){const[a,b]=toW(F,x,z);items.push({x:a,z:b,y:F.y+y,r,label,act})}
 function say(t){const e=document.getElementById('toast');e.textContent=t;clearTimeout(toastT);toastT=setTimeout(()=>e.textContent='',4000)}

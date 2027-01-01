@@ -15,6 +15,7 @@ js/09-fire-village.js
 js/10-temples.js
 js/11-water-village.js
 js/12-physics-water.js
+js/12b-collision.js
 js/13-hero-controls.js
 js/14-fantasy.js
 js/15-storm-village.js

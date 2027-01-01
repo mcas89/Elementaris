@@ -107,7 +107,7 @@ if(typeof applyPowerPose==='function')applyPowerPose(dt,sp)}
 function full(){walk=false;focus.set(0,0,0);yaw=0;pitch=1.15;dist=1100/(Math.tan(.48)*Math.min(1,innerWidth/innerHeight));ui()}
 function ui(){$('mode').textContent=walk?'Voltar à vista aérea':'Explorar a pé';$('info').textContent=walk?'Toque: arraste à esquerda para andar e à direita para olhar. Teclado: WASD, Shift, Espaço (pular), C (rolar), F (magia), E (interagir).':'ELEMENTARIS, 2 × 2 km. Arraste para mover, use dois dedos (ou a roda) para zoom e giro.';scene.fog=fog}
 addEventListener('keydown',e=>{if(e.code=='KeyE'&&!e.repeat)use()});
-$('mode').onclick=()=>{sound();walk=!walk;if(walk){hero.set(clamp(focus.x,-990,990),0,clamp(focus.z,-990,990)+(Math.hypot(focus.x,focus.z)<40?60:0));pitch=.25}else{focus.copy(hero);dist=600;pitch=.9}ui()};
+$('mode').onclick=()=>{sound();walk=!walk;if(walk){hero.set(clamp(focus.x,-990,990),0,clamp(focus.z,-990,990)+(Math.hypot(focus.x,focus.z)<40?60:0));hero.y=groundAt(hero.x,hero.z);pitch=.25}else{focus.copy(hero);dist=600;pitch=.9}ui()};
 $('top').onclick=full;$('iniciar').onclick=()=>{$('inicio').hidden=true;$('ctrl').hidden=false;$('iniciar').blur();$('mode').onclick()};$('q').onchange=e=>{q=+e.target.value;size()};
 let escala=1;function size(){ren.setPixelRatio(Math.min(devicePixelRatio,[1.25,1.5,2][q])*escala);ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 addEventListener('resize',size);

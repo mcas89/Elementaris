@@ -82,7 +82,8 @@ function move(f,s,dt,spd){_close.length=0;for(let i=0;i<frames.length;i++){const
 let ground=null;for(let k=0;k<steps;k++){let x=clamp(hero.x+dx/steps,-998,998),z=clamp(hero.z+dz/steps,-998,998);
 for(const[a,b,r]of solid){const e=Math.hypot(x-a,z-b);if(e<r&&e>0){x=a+(x-a)/e*r;z=b+(z-b)/e*r}}
 for(const F of close)for(const w of F.walls){if(!w.on||hero.y+1.7<w.y0||hero.y+.6>w.y1)continue;let[a,b]=loc(F,x,z);const px=w.hw+.5-Math.abs(a-w.x),pz=w.hd+.5-Math.abs(b-w.z);if(px>0&&pz>0){if(px<pz)a+=a<w.x?-px:px;else b+=b<w.z?-pz:pz;[x,z]=toW(F,a,b)}}
-let y=groundAt(x,z);for(const F of close){const p=loc(F,x,z);for(const fn of F.floors){const h=fn(...p);if(h!==null&&F.y+h<=hero.y+1.6&&F.y+h>y)y=F.y+h}}
+const[cx,cz,topo]=colide(x,z,hero.y);x=cx;z=cz;
+let y=groundAt(x,z);if(topo!==null&&topo>y)y=topo;for(const F of close){const p=loc(F,x,z);for(const fn of F.floors){const h=fn(...p);if(h!==null&&F.y+h<=hero.y+1.6&&F.y+h>y)y=F.y+h}}
 for(const[a,b,r,h]of decks)if(Math.hypot(x-a,z-b)<r&&h<=hero.y+1.6&&h>y)y=h;
 let stop=false;for(const F of CAVES){const p=loc(F,x,z);if(Math.abs(p[0])<31.5&&p[1]<=0&&p[1]>-56&&hero.y<F.y+3)continue;const h=F.mound(...p);if(h===null)continue;if(h<=hero.y+1.6)y=Math.max(y,h);else{const o=F.mound(...loc(F,hero.x,hero.z));if(o===null||o<=hero.y+1.6)stop=true}}
 {const p=loc(W,x,z);if(Math.abs(p[0])<9&&p[1]<5&&p[1]>-6&&Math.abs(p[0])>2.6){const q=toW(W,p[0]*.85,p[1]);x=q[0];z=q[1]}}

@@ -204,10 +204,12 @@ const t=new THREE.CanvasTexture(cv);t.anisotropy=4;return t})();
 treeMat.map=leafTex;treeMat.alphaTest=.35;
 const leafDepth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:leafTex,alphaTest:.35});
 const species=[0,1,2,3,4,5].map(i=>[treeGeo(i,false),treeGeo(i,true)]);
+const TREES=[];
 for(let cz=-1000;cz<1000;cz+=200)for(let cx=-1000;cx<1000;cx+=200){const list=[];
 for(let n=0;n<130;n++){const x=cx+hash(cx+n,cz)*200,z=cz+hash(cz-n,cx+7)*200,k=Math.round((z+1000)/5)*N+Math.round((x+1000)/5),h=at(x,z);
 if(wet[k]||roadW[k]>.04||h>100||noise(x/110,z/110)<.42||(x>300&&z>300&&n%5)||R.some(r=>Math.hypot(x-r.x,z-r.z)<r.s*.6))continue;if(TEMPLES.every(t=>Math.hypot(t.x-x,t.z-z)>t.r+4))list.push([x,h,z,.6+hash(x,z)*.9])}
 const trees=[];species.forEach((geos,sp)=>{const burnt=cx>=200&&cz>=200,own=list.filter(p=>Math.hypot(p[0]-720,p[2]-720)>190&&(burnt?4+(hash(p[0],p[2])*2|0):hash(p[0],p[2])*4|0)==sp);if(!own.length)return;
+own.forEach(([x,y,z,sc],i)=>TREES.push([x,y,z,[.8,.55,.65,1.4,.6,.45][sp]*sc,i,own.length]));
 geos.forEach((src,lv)=>{const g=new THREE.BufferGeometry();for(const k in src.attributes)g.setAttribute(k,src.attributes[k]);g.boundingSphere=new THREE.Sphere(new THREE.Vector3(cx+100,60,cz+100),200);
 const m=new THREE.InstancedMesh(g,treeMat,own.length),tint=new THREE.Color(0xffffff);own.forEach(([x,y,z,sc],i)=>{d.position.set(x,y,z);d.rotation.y=hash(z,x)*6.3;d.scale.set(sc*(.85+hash(x,x)*.3),sc,sc*(.85+hash(z,z)*.3));d.updateMatrix();m.setMatrixAt(i,d.matrix);m.setColorAt(i,tint)});
 m.customDepthMaterial=leafDepth;m.userData={n:own.length,near:!lv};m.visible=!!lv;scene.add(m);trees.push(m)})});
@@ -253,7 +255,7 @@ for(const[mt,list]of by){if(list.length<2)continue;if(!imats.has(mt))imats.set(m
 const geo=unit.clone(),im=new THREE.InstancedMesh(geo,imats.get(mt),list.length),o=new THREE.Object3D();let r=0;
 list.forEach((m,i)=>{const p=m.geometry.parameters;o.position.copy(m.position);o.quaternion.copy(m.quaternion);o.scale.set(p.width,p.height,p.depth);o.updateMatrix();im.setMatrixAt(i,o.matrix);r=Math.max(r,m.position.length()+Math.hypot(p.width,p.height,p.depth)/2);g.remove(m)});
 geo.boundingSphere=new THREE.Sphere(new THREE.Vector3(),r);g.add(im)}}
-function group(F){const g=new THREE.Group();g.position.set(F.x,F.y,F.z);g.rotation.y=F.a;scene.add(g);return g}
+function group(F){const g=new THREE.Group();g.userData.casa=1;g.position.set(F.x,F.y,F.z);g.rotation.y=F.a;scene.add(g);return g}
 function part(F,g,w,h,p,c,x,y,z,hard,o){const m=new THREE.Mesh(B(w,h,p),mat(c,o));m.position.set(x,y,z);g.add(m);if(hard)F.walls.push(m.wall={x,z,hw:w/2,hd:p/2,y0:F.y+y-h/2,y1:F.y+y+h/2,on:true});return m}
 function item(F,x,y,z,label,act,r=3){const[a,b]=toW(F,x,z);items.push({x:a,z:b,y:F.y+y,r,label,act})}
 function say(t){const e=document.getElementById('toast');e.textContent=t;clearTimeout(toastT);toastT=setTimeout(()=>e.textContent='',4000)}
@@ -391,7 +393,8 @@ function move(f,s,dt,spd){_close.length=0;for(let i=0;i<frames.length;i++){const
 let ground=null;for(let k=0;k<steps;k++){let x=clamp(hero.x+dx/steps,-998,998),z=clamp(hero.z+dz/steps,-998,998);
 for(const[a,b,r]of solid){const e=Math.hypot(x-a,z-b);if(e<r&&e>0){x=a+(x-a)/e*r;z=b+(z-b)/e*r}}
 for(const F of close)for(const w of F.walls){if(!w.on||hero.y+1.7<w.y0||hero.y+.6>w.y1)continue;let[a,b]=loc(F,x,z);const px=w.hw+.5-Math.abs(a-w.x),pz=w.hd+.5-Math.abs(b-w.z);if(px>0&&pz>0){if(px<pz)a+=a<w.x?-px:px;else b+=b<w.z?-pz:pz;[x,z]=toW(F,a,b)}}
-let y=groundAt(x,z);for(const F of close){const p=loc(F,x,z);for(const fn of F.floors){const h=fn(...p);if(h!==null&&F.y+h<=hero.y+1.6&&F.y+h>y)y=F.y+h}}
+const[cx,cz,topo]=colide(x,z,hero.y);x=cx;z=cz;
+let y=groundAt(x,z);if(topo!==null&&topo>y)y=topo;for(const F of close){const p=loc(F,x,z);for(const fn of F.floors){const h=fn(...p);if(h!==null&&F.y+h<=hero.y+1.6&&F.y+h>y)y=F.y+h}}
 for(const[a,b,r,h]of decks)if(Math.hypot(x-a,z-b)<r&&h<=hero.y+1.6&&h>y)y=h;
 let stop=false;for(const F of CAVES){const p=loc(F,x,z);if(Math.abs(p[0])<31.5&&p[1]<=0&&p[1]>-56&&hero.y<F.y+3)continue;const h=F.mound(...p);if(h===null)continue;if(h<=hero.y+1.6)y=Math.max(y,h);else{const o=F.mound(...loc(F,hero.x,hero.z));if(o===null||o<=hero.y+1.6)stop=true}}
 {const p=loc(W,x,z);if(Math.abs(p[0])<9&&p[1]<5&&p[1]>-6&&Math.abs(p[0])>2.6){const q=toW(W,p[0]*.85,p[1]);x=q[0];z=q[1]}}
@@ -1041,7 +1044,7 @@ function physics(t){const dt=Math.min((t-plast)/1000,.05)||0;plast=t;const c=wal
 const hw=walk&&waterAt(hero.x,hero.z);swim=!!hw&&hero.y<hw[2]-.3;
 if(swim){hero.y=Math.max(hero.y,hw[2]-1.2);hero.x+=hw[4]*1.5*dt;hero.z+=hw[5]*1.5*dt;if((stepT-=dt)<0){splash(hero.x,hw[2],hero.z,.6);stepT=.45}}
 for(const p of props){const P=p.m.position,v=p.v,e=Math.hypot(P.x-c.x,P.z-c.z);p.m.visible=e<250;if(e>150)continue;
-if(walk&&Math.hypot(P.x-hero.x,P.z-hero.z)<p.r+.7&&Math.abs(P.y-hero.y-.8)<2){const a=Math.atan2(P.z-hero.z,P.x-hero.x);v.x=Math.cos(a)*6;v.z=Math.sin(a)*6;p.sleep=false}
+if(walk&&Math.hypot(P.x-hero.x,P.z-hero.z)<p.r+.7&&Math.abs(P.y-hero.y-.8)<2){const a=Math.atan2(P.z-hero.z,P.x-hero.x);v.x=Math.cos(a)*6;v.z=Math.sin(a)*6;p.sleep=false;P.x=hero.x+Math.cos(a)*(p.r+.7);P.z=hero.z+Math.sin(a)*(p.r+.7)}
 if(p.sleep)continue;v.y-=20*dt;const w=waterAt(P.x,P.z);let wet=false;
 if(w&&P.y-p.r<w[2]){wet=true;const sub=clamp((w[2]-P.y+p.r)/(p.r*2),0,1);v.y+=36*sub*dt;v.multiplyScalar(1-2.2*dt);v.x+=w[4]*4*dt;v.z+=w[5]*4*dt;if(!p.wet)splash(P.x,w[2],P.z,clamp(-v.y/6,.3,1.5))}p.wet=wet;
 P.addScaledVector(v,dt);
@@ -1059,6 +1062,49 @@ ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam);
 const hit=ray.intersectObjects(props.map(p=>p.m).filter(m=>m.visible))[0];
 if(hit){const p=props.find(p=>p.m===hit.object);p.v.addScaledVector(ray.ray.direction,10);p.v.y=Math.max(p.v.y,0)+8;p.m.position.y+=.2;p.sleep=false;return}
 const wh=ray.intersectObjects(waters)[0];if(wh){const q3=wh.point;splash(q3.x,q3.y,q3.z,1.4);for(const p of props){const d=p.m.position.distanceTo(q3);if(d<6){p.v.x+=(p.m.position.x-q3.x)/(d||1)*4;p.v.z+=(p.m.position.z-q3.z)/(d||1)*4;p.v.y+=4;p.sleep=false}}}});
+
+// ========== 12b-collision.js ==========
+// ===== Colisão do personagem com os itens do mapa =====
+// Arquivo: js/12b-collision.js
+
+const HERO_R=.4,STEP=.45,CEL=8,colGrid=new Map();let colPronto=false;
+function colAdd(c){const r=c.r!==undefined?c.r:Math.hypot(c.hx,c.hz);
+for(let i=Math.floor((c.x-r-1)/CEL);i<=Math.floor((c.x+r+1)/CEL);i++)for(let j=Math.floor((c.z-r-1)/CEL);j<=Math.floor((c.z+r+1)/CEL);j++){const k=i+','+j;if(!colGrid.has(k))colGrid.set(k,[]);colGrid.get(k).push(c)}}
+// Lê os objetos da cena uma vez e cria um colisor para cada item pequeno ou médio
+function colBuild(){colPronto=true;scene.updateMatrixWorld(true);
+const soltos=new Set(props.map(p=>p.m)),M=new THREE.Matrix4(),I=new THREE.Matrix4(),P=new THREE.Vector3(),S=new THREE.Vector3(),C=new THREE.Vector3(),Q=new THREE.Quaternion(),E=new THREE.Euler(),bb=new THREE.Box3();
+const visit=o=>{if(o===avatar||o.userData.casa||o.userData.dyn||soltos.has(o))return;
+const m=o.material;
+if(o.isMesh&&m&&(m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshStandardMaterial)&&!o.userData.grass&&o.userData.n===undefined&&!(m.transparent&&m.opacity<.6)){
+const g=o.geometry,t=g.type;if(!/Torus|Plane|Circle|Ring/.test(t)){if(!g.boundingBox)g.computeBoundingBox();
+const n=o.isInstancedMesh?o.count:1;
+for(let i=0;i<n;i++){M.copy(o.matrixWorld);if(o.isInstancedMesh){o.getMatrixAt(i,I);M.multiply(I)}
+M.decompose(P,Q,S);E.setFromQuaternion(Q,'YXZ');
+const reto=Math.abs(E.x)<.1&&Math.abs(E.z)<.1,redondo=/Cylinder|Cone|Sphere|Octahedron|Icosahedron|Dodecahedron/.test(t);
+bb.copy(g.boundingBox).applyMatrix4(M);const y0=bb.min.y,y1=bb.max.y;if(y1-y0<.5)continue;
+g.boundingBox.getCenter(C).applyMatrix4(M);
+let hx,hz,a=0;
+if(reto){const b=g.boundingBox;hx=(b.max.x-b.min.x)/2*Math.abs(S.x);hz=(b.max.z-b.min.z)/2*Math.abs(S.z);a=E.y}else{hx=(bb.max.x-bb.min.x)/2;hz=(bb.max.z-bb.min.z)/2}
+if(Math.max(hx,hz)>6)continue;                       // construções grandes já têm colisão própria
+const h=at(C.x,C.z);if(y1<h+STEP||y0>h+14)continue;   // rasteiro ou muito alto
+colAdd(redondo&&reto?{x:C.x,z:C.z,r:(hx+hz)/2*.85,y0,y1}:{x:C.x,z:C.z,hx,hz,c:Math.cos(a),s:Math.sin(a),y0,y1})}}}
+for(const k of o.children)visit(k)};
+visit(scene);
+for(const[x,y,z,r,i,n]of TREES)colAdd({x,z,r,y0:y-1,y1:y+12,i,n})}
+// Empurra o herói para fora dos itens; devolve a nova posição e a altura do que está sob os pés
+function colide(x,z,y){if(!colPronto)colBuild();let piso=null;
+const l=colGrid.get(Math.floor(x/CEL)+','+Math.floor(z/CEL));if(l)for(const o of l){
+if(o.n!==undefined&&o.i>=(o.n*[.3,.55,.8][q]|0))continue; // árvore não desenhada nesta qualidade
+if(o.y0>y+1.7||y>o.y1+.05&&y-o.y1>3)continue;
+const emCima=o.y1<=y+STEP;
+if(o.r!==undefined){const dx=x-o.x,dz=z-o.z,d=Math.hypot(dx,dz),min=o.r+HERO_R;
+if(emCima){if(d<o.r&&(piso===null||o.y1>piso))piso=o.y1}
+else if(d<min&&d>1e-4){x=o.x+dx/d*min;z=o.z+dz/d*min}}
+else{const dx=x-o.x,dz=z-o.z;let a=dx*o.c-dz*o.s,b=dx*o.s+dz*o.c;
+if(emCima){if(Math.abs(a)<o.hx&&Math.abs(b)<o.hz&&(piso===null||o.y1>piso))piso=o.y1}
+else{const px=o.hx+HERO_R-Math.abs(a),pz=o.hz+HERO_R-Math.abs(b);
+if(px>0&&pz>0){if(px<pz)a+=a<0?-px:px;else b+=b<0?-pz:pz;x=o.x+a*o.c+b*o.s;z=o.z-a*o.s+b*o.c}}}}
+return[x,z,piso]}
 
 // ========== 13-hero-controls.js ==========
 // ===== Personagem, animações, física e controles =====
@@ -1169,7 +1215,7 @@ if(typeof applyPowerPose==='function')applyPowerPose(dt,sp)}
 function full(){walk=false;focus.set(0,0,0);yaw=0;pitch=1.15;dist=1100/(Math.tan(.48)*Math.min(1,innerWidth/innerHeight));ui()}
 function ui(){$('mode').textContent=walk?'Voltar à vista aérea':'Explorar a pé';$('info').textContent=walk?'Toque: arraste à esquerda para andar e à direita para olhar. Teclado: WASD, Shift, Espaço (pular), C (rolar), F (magia), E (interagir).':'ELEMENTARIS, 2 × 2 km. Arraste para mover, use dois dedos (ou a roda) para zoom e giro.';scene.fog=fog}
 addEventListener('keydown',e=>{if(e.code=='KeyE'&&!e.repeat)use()});
-$('mode').onclick=()=>{sound();walk=!walk;if(walk){hero.set(clamp(focus.x,-990,990),0,clamp(focus.z,-990,990)+(Math.hypot(focus.x,focus.z)<40?60:0));pitch=.25}else{focus.copy(hero);dist=600;pitch=.9}ui()};
+$('mode').onclick=()=>{sound();walk=!walk;if(walk){hero.set(clamp(focus.x,-990,990),0,clamp(focus.z,-990,990)+(Math.hypot(focus.x,focus.z)<40?60:0));hero.y=groundAt(hero.x,hero.z);pitch=.25}else{focus.copy(hero);dist=600;pitch=.9}ui()};
 $('top').onclick=full;$('iniciar').onclick=()=>{$('inicio').hidden=true;$('ctrl').hidden=false;$('iniciar').blur();$('mode').onclick()};$('q').onchange=e=>{q=+e.target.value;size()};
 let escala=1;function size(){ren.setPixelRatio(Math.min(devicePixelRatio,[1.25,1.5,2][q])*escala);ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 addEventListener('resize',size);

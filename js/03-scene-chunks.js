@@ -110,10 +110,12 @@ const t=new THREE.CanvasTexture(cv);t.anisotropy=4;return t})();
 treeMat.map=leafTex;treeMat.alphaTest=.35;
 const leafDepth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:leafTex,alphaTest:.35});
 const species=[0,1,2,3,4,5].map(i=>[treeGeo(i,false),treeGeo(i,true)]);
+const TREES=[];
 for(let cz=-1000;cz<1000;cz+=200)for(let cx=-1000;cx<1000;cx+=200){const list=[];
 for(let n=0;n<130;n++){const x=cx+hash(cx+n,cz)*200,z=cz+hash(cz-n,cx+7)*200,k=Math.round((z+1000)/5)*N+Math.round((x+1000)/5),h=at(x,z);
 if(wet[k]||roadW[k]>.04||h>100||noise(x/110,z/110)<.42||(x>300&&z>300&&n%5)||R.some(r=>Math.hypot(x-r.x,z-r.z)<r.s*.6))continue;if(TEMPLES.every(t=>Math.hypot(t.x-x,t.z-z)>t.r+4))list.push([x,h,z,.6+hash(x,z)*.9])}
 const trees=[];species.forEach((geos,sp)=>{const burnt=cx>=200&&cz>=200,own=list.filter(p=>Math.hypot(p[0]-720,p[2]-720)>190&&(burnt?4+(hash(p[0],p[2])*2|0):hash(p[0],p[2])*4|0)==sp);if(!own.length)return;
+own.forEach(([x,y,z,sc],i)=>TREES.push([x,y,z,[.8,.55,.65,1.4,.6,.45][sp]*sc,i,own.length]));
 geos.forEach((src,lv)=>{const g=new THREE.BufferGeometry();for(const k in src.attributes)g.setAttribute(k,src.attributes[k]);g.boundingSphere=new THREE.Sphere(new THREE.Vector3(cx+100,60,cz+100),200);
 const m=new THREE.InstancedMesh(g,treeMat,own.length),tint=new THREE.Color(0xffffff);own.forEach(([x,y,z,sc],i)=>{d.position.set(x,y,z);d.rotation.y=hash(z,x)*6.3;d.scale.set(sc*(.85+hash(x,x)*.3),sc,sc*(.85+hash(z,z)*.3));d.updateMatrix();m.setMatrixAt(i,d.matrix);m.setColorAt(i,tint)});
 m.customDepthMaterial=leafDepth;m.userData={n:own.length,near:!lv};m.visible=!!lv;scene.add(m);trees.push(m)})});
