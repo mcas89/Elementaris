@@ -273,6 +273,72 @@ body.playing #pad{display:block}
   color:#141e25;border-color:#fff2c8;
   box-shadow:0 0 16px rgba(246,226,165,.6),0 4px 12px rgba(0,0,0,.5);
 }
+/* ===== Seletor de elemento no menu inicial ===== */
+.el-pick{display:flex;flex-direction:column;align-items:center;gap:8px}
+.el-pick-lbl{
+  font:600 10px system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--gold);text-shadow:0 1px 4px #000;
+}
+.el-chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.el-chip{
+  min-width:74px;padding:7px 12px;border-radius:20px;
+  font:600 12px Georgia,serif;letter-spacing:.04em;
+  background:rgba(13,23,30,.78);color:#f3ead2;
+  border:1.5px solid color-mix(in srgb,var(--el) 55%,transparent);
+  box-shadow:0 4px 12px rgba(0,0,0,.45);
+  transition:transform .1s,box-shadow .15s,background .15s;
+}
+.el-chip:active{transform:scale(.94)}
+.el-chip[aria-pressed="true"]{
+  background:color-mix(in srgb,var(--el) 26%,#0d171e);
+  border-color:var(--el);color:#fff;
+  box-shadow:0 0 14px color-mix(in srgb,var(--el) 60%,transparent),0 4px 14px rgba(0,0,0,.55);
+}
+
+/* ===== Barra de poderes durante o jogo (centro inferior) ===== */
+#powBar{
+  position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));
+  transform:translateX(-50%);
+  display:flex;align-items:center;gap:5px;padding:4px 6px;
+  border-radius:24px;
+  background:rgba(10,18,24,.72);
+  border:1px solid rgba(216,183,104,.55);
+  box-shadow:0 6px 18px rgba(0,0,0,.5);
+  z-index:6;max-width:calc(100vw - 320px);
+}
+#elBadge{
+  padding:5px 10px;border-radius:18px;
+  font:700 10px system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;
+  color:#0d171e;background:var(--elc);border:none;white-space:nowrap;
+  box-shadow:0 0 10px color-mix(in srgb,var(--elc) 60%,transparent);
+}
+.pow-btn{
+  display:flex;align-items:center;gap:4px;
+  padding:5px 9px;border-radius:16px;
+  font:600 10px system-ui,sans-serif;white-space:nowrap;
+  background:rgba(255,255,255,.06);color:#f3ead2e6;
+  border:1px solid rgba(255,255,255,.16);
+  touch-action:none;
+}
+.pow-btn i{
+  font-style:normal;width:14px;height:14px;border-radius:50%;
+  display:inline-grid;place-items:center;font-size:9px;
+  background:rgba(0,0,0,.45);color:var(--elc);
+}
+.pow-btn[aria-pressed="true"]{
+  background:color-mix(in srgb,var(--elc) 26%,#0d171e);
+  border-color:var(--elc);color:#fff;
+  box-shadow:0 0 10px color-mix(in srgb,var(--elc) 45%,transparent);
+}
+@media (max-width:740px){
+  #powBar{
+    bottom:auto;top:calc(52px + env(safe-area-inset-top,0px));
+    max-width:calc(100vw - 24px);gap:4px;padding:3px 5px;
+  }
+  .pow-btn{padding:4px 7px;font-size:9px}
+  .pow-btn i{display:none}
+}
+
 #ctrl #act{
   right:12px;bottom:152px;
   width:auto;height:auto;min-width:118px;padding:9px 16px;

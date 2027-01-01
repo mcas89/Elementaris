@@ -10,7 +10,7 @@
 <meta name="description" content="Mundo 3D navegável de ELEMENTARIS, um RPG de fantasia. Mapa de 2 km com praça central e quatro aldeias elementais.">
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=4">
+<link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
 
@@ -36,6 +36,15 @@
     <div class="el"></div>
     <p class="sub">Praça do Poder • Quatro Aldeias Elementais</p>
   </div>
+  <div class="el-pick" role="radiogroup" aria-label="Escolha o elemento principal">
+    <span class="el-pick-lbl">Elemento principal</span>
+    <div class="el-chips">
+      <button type="button" class="el-chip" data-el="0" style="--el:#ff6a1f" aria-pressed="true">Fogo</button>
+      <button type="button" class="el-chip" data-el="1" style="--el:#2f9bff" aria-pressed="false">Água</button>
+      <button type="button" class="el-chip" data-el="2" style="--el:#b8ffe4" aria-pressed="false">Ar</button>
+      <button type="button" class="el-chip" data-el="3" style="--el:#d9a6ff" aria-pressed="false">Raio</button>
+    </div>
+  </div>
   <div class="menu-btns">
     <button id="iniciar" type="button">Iniciar jogo</button>
     <button id="btnCfg" type="button" class="btn-sec">Configurações</button>
@@ -54,6 +63,15 @@
       <h2 id="cfgTitle">Configurações</h2>
       <button type="button" id="cfgClose" aria-label="Fechar configurações">✕</button>
     </div>
+    <label class="cfg-row">
+      <span>Elemento principal</span>
+      <select id="selEl" aria-label="Elemento principal">
+        <option value="0">Fogo</option>
+        <option value="1">Água</option>
+        <option value="2">Ar</option>
+        <option value="3">Raio</option>
+      </select>
+    </label>
     <label class="cfg-row">
       <span>Qualidade gráfica</span>
       <select id="q" aria-label="Qualidade">
@@ -133,6 +151,14 @@
   </button>
 </div>
 
+<!-- Barra compacta de poderes do elemento ativo (todos liberados para teste) -->
+<div id="powBar" hidden style="--elc:#ff6a1f" role="toolbar" aria-label="Poderes elementais">
+  <button type="button" id="elBadge" title="Trocar elemento" aria-label="Trocar elemento">Fogo</button>
+  <button type="button" class="pow-btn" data-pow="0" aria-pressed="true"><i>1</i><span class="pn">Bola de fogo</span></button>
+  <button type="button" class="pow-btn" data-pow="1" aria-pressed="false"><i>2</i><span class="pn">Lança-chamas</span></button>
+  <button type="button" class="pow-btn" data-pow="2" aria-pressed="false"><i>3</i><span class="pn">Meteoros</span></button>
+</div>
+
 <div id="info"></div>
 <div id="toast"></div>
 <div id="bar"></div>
@@ -169,11 +195,45 @@
     var active = inicio.hidden;
     document.body.classList.toggle('playing', active);
     hudTop.hidden = !active;
+    var pb = document.getElementById('powBar');
+    if (pb) pb.hidden = !active;
   });
   obs.observe(inicio, { attributes: true, attributeFilter: ['hidden'] });
   document.getElementById('top').addEventListener('click', closeCfg);
   document.getElementById('tw').addEventListener('click', closeCfg);
   document.getElementById('mode').addEventListener('click', closeCfg);
+
+  // Seletor de elemento (menu inicial, configurações e barra in-game)
+  function pickEl(i) {
+    try { localStorage.setItem('elementaris_el', String(i)); } catch (e) {}
+    if (typeof window.selectElement === 'function') {
+      window.selectElement(i);
+    } else {
+      document.querySelectorAll('[data-el]').forEach(function (b) {
+        b.setAttribute('aria-pressed', +b.getAttribute('data-el') === i ? 'true' : 'false');
+      });
+      var sel = document.getElementById('selEl');
+      if (sel) sel.value = String(i);
+    }
+  }
+  try {
+    var savedEl = localStorage.getItem('elementaris_el');
+    if (savedEl !== null) pickEl(+savedEl || 0);
+  } catch (e) {}
+  document.querySelectorAll('[data-el]').forEach(function (b) {
+    b.addEventListener('click', function () { pickEl(+b.getAttribute('data-el')); });
+  });
+  document.getElementById('selEl').addEventListener('change', function (e) { pickEl(+e.target.value); });
+  document.getElementById('elBadge').addEventListener('click', function () {
+    var cur = typeof window.getElementState === 'function' ? window.getElementState().elIdx : 0;
+    pickEl((cur + 1) % 4);
+  });
+  document.querySelectorAll('[data-pow]').forEach(function (b) {
+    b.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      if (typeof window.selectPower === 'function') window.selectPower(+b.getAttribute('data-pow'), true);
+    });
+  });
 })();
 
 // Inicia o download do heroData em paralelo com o Three.js para acelerar no celular
@@ -198,7 +258,7 @@ window.__heroDataPromise = fetch('data/heroData.json?v=2').then(function (r) {
   }
   await new Promise((resolve, reject) => {
     const s = document.createElement('script');
-    s.src = 'js/game.bundle.js?v=5';
+    s.src = 'js/game.bundle.js?v=6';
     s.onload = resolve;
     s.onerror = () => reject(new Error('Falha ao carregar js/game.bundle.js'));
     document.body.appendChild(s);

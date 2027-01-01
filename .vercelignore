@@ -1,6 +1,7 @@
 build.py
 README.md
 elementaris.html
+elementaris_efeitos.html
 js/01-config.js
 js/02-terrain.js
 js/03-scene-chunks.js
@@ -19,3 +20,4 @@ js/15-storm-village.js
 js/16-air-village.js
 js/17-elevators-clouds.js
 js/18-main.js
+js/19-powers.js
