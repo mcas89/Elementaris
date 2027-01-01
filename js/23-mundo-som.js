@@ -83,6 +83,36 @@
   window.somDefesa = function (el) { tom('triangle', 180, 520, .45, .35); window.somPoder(el, 0); };
   var clique = function () { tom('triangle', 880, 660, .08, .18); };
 
+  /* ---------- sons do ambiente: o volume segue a distância ---------- */
+  var amb;
+  function canal(tipo, freq, q) {
+    var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = ruidoBuf; s.loop = true; f.type = tipo; f.frequency.value = freq; f.Q.value = q; g.gain.value = 0;
+    s.connect(f); f.connect(g); g.connect(saida); s.start(0, Math.random()); return { g: g, f: f };
+  }
+  function distTrecho(x, z, a, b) {
+    var dx = b[0] - a[0], dz = b[1] - a[1], k = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+    return Math.hypot(x - a[0] - dx * k, z - a[1] - dz * k);
+  }
+  function perto(d, alcance) { var k = Math.max(0, 1 - Math.max(0, d) / alcance); return k * k; }
+  function ambiente() {
+    if (!ctx) return;
+    if (!amb) amb = { rio: canal('bandpass', 750, .6), vento: canal('lowpass', 380, 1), lava: canal('lowpass', 140, 2) };
+    var x = hero.x, z = hero.z, agua = 1e9;
+    RIVERS.forEach(function (r) { for (var i = 1; i < r[1].length; i++) agua = Math.min(agua, distTrecho(x, z, r[1][i - 1], r[1][i]) - r[0] / 2); });
+    LAKES.forEach(function (l) { agua = Math.min(agua, Math.hypot(x - l[0], z - l[1]) - l[2]); });
+    var ventos = perto(Math.hypot(x - R[2].x, z - R[2].z) - 100, 300), chamas = perto(Math.hypot(x - R[3].x, z - R[3].z) - 100, 250);
+    var tempestade = perto(Math.hypot(x - R[4].x, z - R[4].z) - 100, 300);
+    var on = ligado && walk && document.body.classList.contains('playing') && !document.hidden ? 1 : 0, t = ctx.currentTime;
+    amb.rio.g.gain.setTargetAtTime(on * perto(agua, 60) * .45, t, .2);
+    amb.rio.f.frequency.setTargetAtTime(650 + Math.random() * 350, t, .1);
+    amb.vento.g.gain.setTargetAtTime(on * (.05 + ventos * .5) * (.6 + .4 * Math.sin(t * .7)), t, .4);
+    amb.lava.g.gain.setTargetAtTime(on * chamas * .8, t, .3);
+    if (!on) return;
+    if (Math.random() < chamas * .25) chiado('highpass', 2500, 5000, .04, .15);
+    if (Math.random() < tempestade * .012) { chiado('lowpass', 500, 60, 1.8, .7); tom('sine', 70, 30, 1.4, .4); }
+  }
+
   function ligar() {
     criarMapa();
     HUD.aoUsar(function () { tom('sine', 420, 900, .25, .3); tom('sine', 640, 1300, .25, .2, .1); });
@@ -97,7 +127,7 @@
     bt.onclick = function () { ligado = !ligado; try { localStorage.setItem('elementaris_sfx', ligado ? '1' : '0'); } catch (e) {} rotulo(); };
     rotulo(); cfg.appendChild(bt);
 
-    var antes = { cast: false, ar: false, rola: false, x: hero.x, z: hero.z, passo: 0, t: 0, mapa: 0 };
+    var antes = { nado: false, cast: false, ar: false, rola: false, x: hero.x, z: hero.z, passo: 0, t: 0, mapa: 0 };
     function quadro(t) {
       requestAnimationFrame(quadro);
       var dt = Math.min((t - antes.t) / 1000, .1); antes.t = t;
@@ -109,9 +139,11 @@
         antes.cast = cast;
         if (noAr !== antes.ar) { if (noAr) tom('sine', 220, 480, .18, .22); else chiado('lowpass', 500, 90, .16, .4); antes.ar = noAr; }
         var rola = rollT > 0; if (rola && !antes.rola) chiado('bandpass', 900, 250, .35, .35); antes.rola = rola;
-        if (!noAr && !rola && andou < 5) { antes.passo += andou; if (antes.passo > 1.9) { antes.passo = 0; chiado('lowpass', 900, 150, .09, .22); } }
+        if (!noAr && !rola && andou < 5 && !swim) { antes.passo += andou; if (antes.passo > 1.9) { antes.passo = 0; chiado('lowpass', 900, 150, .09, .22); } }
       }
-      if (t - antes.mapa > 100) { antes.mapa = t; pintarMapa(); }
+      if (walk && swim) { antes.braco = (antes.braco || 0) + andou; if (antes.braco > 2.5) { antes.braco = 0; chiado('bandpass', 1200, 400, .3, .3); } }
+      if (walk && !!swim !== antes.nado) { antes.nado = !!swim; if (swim) chiado('bandpass', 1800, 250, .6, .6); }
+      if (t - antes.mapa > 100) { antes.mapa = t; pintarMapa(); ambiente(); }
     }
     requestAnimationFrame(quadro);
   }
