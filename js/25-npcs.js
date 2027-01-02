@@ -52,13 +52,15 @@
       g.add(corpo, placa(nome)); g.position.set(px, at(px, pz), pz); g.visible = false; scene.add(g);
       const acao = n => { const c = base.animations.find(a => a.name.startsWith(n)); return c && mixer.clipAction(soRotacao(c)); };
       const n = { g, mixer, casa: [px, pz], destino: null, espera: Math.random() * 4, andar: opc.anda && acao('walk'), parar: mixer.clipAction(idle), gesto: opc.gesto ? opc.gesto.map(acao).filter(Boolean) : [], vez: 0, atual: null };
-      trocar(n, n.parar); npcs.push(n);
+      const q = base.animations.find(a => a.name.startsWith('fall'));
+      n.queda = q && new T.AnimationClip('queda', q.duration, q.tracks.filter(t => t.name.endsWith('.quaternion') || t.name === 'Hip.position'));
+      n.trocar = a => trocar(n, a); trocar(n, n.parar); npcs.push(n);
     }
     function trocar(n, a) { if (!a || n.atual === a) return; a.reset().fadeIn(.3).play(); if (n.atual) n.atual.fadeOut(.3); n.atual = a; }
 
     const [mestra, aldea, alq] = await Promise.all([modelo('mestra'), modelo('aldea'), modelo('alquimista')]);
     const mares = R[1];
-    criar(mestra, 'Mestra das Águas', mares.x + 30, mares.z + 30, { gesto: ['agree', 'cast_a_spell'] });
+    criar(mestra, 'Mestra das Águas', mares.x + 30, mares.z + 30, { anda: true, gesto: ['agree', 'cast_a_spell'] });
     R.forEach((r, i) => {
       criar(aldea, 'Aldeã', r.x + 55, r.z - 20, { anda: true });
       if (i !== 2) criar(aldea, 'Aldeã', r.x - 90, r.z + 70, { anda: true });
@@ -75,13 +77,14 @@
         n.g.visible = dh < 110; // longe não desenha nem anima
         if (!n.g.visible) continue;
         n.espera -= dt;
+        if (n.caido || n.ocupado) { n.mixer.update(dt); continue; }
         if (dh < 4) { n.destino = null; n.g.rotation.y = Math.atan2(hero.x - p.x, hero.z - p.z); trocar(n, n.parar); } // olha para o jogador
         else if (n.destino) {
           const dx = n.destino[0] - p.x, dz = n.destino[1] - p.z, d = Math.hypot(dx, dz);
           if (d < .2) { n.destino = null; n.espera = 2 + Math.random() * 5; trocar(n, n.parar); }
           else { const v = Math.min(d, dt); p.x += dx / d * v; p.z += dz / d * v; p.y = at(p.x, p.z); n.g.rotation.y = Math.atan2(dx, dz); trocar(n, n.andar); }
         } else if (n.espera <= 0) {
-          if (n.andar) n.destino = [n.casa[0] + (Math.random() - .5) * 6, n.casa[1] + (Math.random() - .5) * 6];
+          if (n.andar && !n.gesto.length) n.destino = [n.casa[0] + (Math.random() - .5) * 6, n.casa[1] + (Math.random() - .5) * 6];
           else if (n.gesto.length) { const a = n.gesto[n.vez++ % n.gesto.length]; trocar(n, a); n.espera = a.getClip().duration; setTimeout(() => trocar(n, n.parar), n.espera * 1000); n.espera += 3; }
           else n.espera = 5;
         }

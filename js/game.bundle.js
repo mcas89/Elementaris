@@ -2541,6 +2541,7 @@ const _pw = mod('poderes', () => {
 
   const ef = __createEfeitosModule({ T: THREE, scene, glow, altura: () => ren.domElement.height });
   globalThis.efeitos = ef; // usado pelos vestígios em 20-reacoes.js
+  setTimeout(() => { globalThis.combate = { ef, DUR }; }); // usado pelo duelo (26-duelo.js)
   const { EL, DEF, DANO, E, Q, V, W, girar, mirar, mola, choqueOnda, tubo, spray, atualizarMalhas, tempo, fx } = ef;
   const vel = new THREE.Vector3(), antesPos = new THREE.Vector3();
   const SEGUE = ['rajada', 'raios'], AREA = ['meteoros', 'ceu'];
