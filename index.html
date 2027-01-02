@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="css/style.css?v=9">
 <link rel="stylesheet" href="css/hud.css?v=2">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&display=swap">
-<link rel="stylesheet" href="css/menu.css?v=2">
+<link rel="stylesheet" href="css/menu.css?v=3">
 </head>
 <body>
 
@@ -211,7 +211,8 @@
 <script src="js/22-hud.js?v=2"></script>
 <script src="js/23-mundo-som.js?v=2"></script>
 
-<script src="js/24-menu.js?v=2"></script>
+<script src="js/24-menu.js?v=3"></script>
+<script src="js/25-npcs.js?v=1"></script>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
@@ -224,7 +225,10 @@ window.FBXLoader = FBXLoader;
 
 // Baixa em paralelo: heroData (animações de locomoção), hero.fbx e texturas de elementaris_efeitos.html
 async function loadGame() {
-  const [heroJsonText, fbxBuf] = await Promise.all([
+  let fem = false; try { fem = localStorage.getItem('elementaris_char') === 'f'; } catch (e) {}
+  const corUrl = fem ? 'data/npc/feminina.jpg?v=1' : 'data/hero_cor.jpg?v=1';
+  const norUrl = fem ? 'data/npc/feminina_n.jpg?v=1' : 'data/hero_nor.jpg?v=1';
+  const [heroJsonText, fbxBuf, femBuf] = await Promise.all([
     fetch('data/heroData.json?v=3').then(r => {
       if (!r.ok) throw new Error('HTTP ' + r.status + ' ao carregar data/heroData.json');
       return r.text();
@@ -232,18 +236,22 @@ async function loadGame() {
     fetch('data/hero.fbx?v=1').then(r => {
       if (!r.ok) throw new Error('HTTP ' + r.status + ' ao carregar data/hero.fbx');
       return r.arrayBuffer();
-    })
+    }),
+    fem ? fetch('data/npc/feminina.fbx?v=1').then(r => r.ok ? r.arrayBuffer() : null) : null
   ]);
 
   document.getElementById('heroData').textContent = heroJsonText;
 
   // Carrega o FBX e texturas exatamente como em elementaris_efeitos.html (escala altura = 1.8)
   const mgr = new T.LoadingManager();
-  mgr.setURLModifier(u => u.startsWith('data:') ? u : 'data/hero_cor.jpg?v=1');
-  const fbxObj = new FBXLoader(mgr).parse(fbxBuf, '');
+  mgr.setURLModifier(u => u.startsWith('data:') ? u : corUrl);
+  let fbxObj = new FBXLoader(mgr).parse(fbxBuf, '');
+  if (femBuf) { // mesma estrutura de ossos: herda as quedas do herói
+    const f = new FBXLoader(mgr).parse(femBuf, ''); f.animations = fbxObj.animations; fbxObj = f;
+  }
   const tl = new T.TextureLoader();
-  const map = tl.load('data/hero_cor.jpg?v=1');
-  const nm = tl.load('data/hero_nor.jpg?v=1');
+  const map = tl.load(corUrl);
+  const nm = tl.load(norUrl);
   map.colorSpace = T.SRGBColorSpace;
   fbxObj.traverse(n => {
     if (n.isMesh) {

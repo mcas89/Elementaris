@@ -115,3 +115,18 @@
   var s = document.createElement('span'); s.className = 'eyebrow'; s.textContent = 'CRÔNICAS ELEMENTAIS';
   document.querySelector('#inicio .brand').prepend(s);
 })();
+
+// Escolha do personagem (recarrega a página para trocar o modelo)
+(function () {
+  'use strict';
+  var fem = false; try { fem = localStorage.getItem('elementaris_char') === 'f'; } catch (e) {}
+  var d = document.createElement('div'); d.id = 'quem'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Escolha o personagem');
+  d.innerHTML = '<span>Personagem</span>';
+  [['m', 'Mago'], ['f', 'Maga']].forEach(function (o) {
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = o[1];
+    var ativo = (o[0] === 'f') === fem; b.setAttribute('aria-pressed', ativo);
+    b.onclick = function () { if (ativo) return; try { localStorage.setItem('elementaris_char', o[0]); } catch (e) {} location.reload(); };
+    d.appendChild(b);
+  });
+  document.querySelector('#inicio .menu-btns').prepend(d);
+})();

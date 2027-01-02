@@ -30,3 +30,7 @@ body:not(.playing) #info{display:none}
 #inicio .menu{display:contents}
 #inicio{grid-template:"t t" auto "b h" 1fr/1fr 1fr!important}
 @media (orientation:portrait){#inicio{grid-template:"t" auto "b" auto/1fr!important}}
+#quem{display:flex;align-items:center;gap:8px;font:700 calc(2.6*var(--v)) Georgia,serif;color:#f3d78c}
+#inicio .menu-btns #quem button{min-height:34px;height:calc(8*var(--v));padding:0 20px!important;justify-content:center;font-size:calc(2.8*var(--v))!important}
+#inicio .menu-btns #quem button[aria-pressed=true]:before{background:linear-gradient(90deg,#2a7ad0,#12335e)}
+#inicio .menu-btns{gap:calc(1.2*var(--v))}#inicio .menu-btns>button{height:calc(10*var(--v))}
